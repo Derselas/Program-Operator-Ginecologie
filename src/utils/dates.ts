@@ -75,9 +75,19 @@ export function formatRomanianLongDate(dateStr: string): string {
   return `${weekday}, ${d} ${month} ${y}`;
 }
 
-export function formatTimestampRO(ts?: Timestamp | null): string {
+export function formatTimestampRO(
+  ts?: Timestamp | { seconds?: number; nanoseconds?: number } | Date | null
+): string {
   if (!ts) return '—';
-  const date = ts.toDate();
+  let date: Date | null = null;
+  if (ts instanceof Date) {
+    date = ts;
+  } else if (typeof (ts as Timestamp).toDate === 'function') {
+    date = (ts as Timestamp).toDate();
+  } else if (typeof (ts as { seconds?: number }).seconds === 'number') {
+    date = new Date((ts as { seconds: number }).seconds * 1000);
+  }
+  if (!date || Number.isNaN(date.getTime())) return '—';
   return new Intl.DateTimeFormat('ro-RO', {
     timeZone: BUCHAREST_TZ,
     day: '2-digit',

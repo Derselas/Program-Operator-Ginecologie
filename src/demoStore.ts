@@ -227,12 +227,14 @@ function reviveTimestamps(obj: unknown): unknown {
   if (!obj || typeof obj !== 'object') return obj;
   if (Array.isArray(obj)) return obj.map(reviveTimestamps);
   const rec = obj as Record<string, unknown>;
-  if (
+  const keys = Object.keys(rec);
+  const isSerializedTimestamp =
     typeof rec.seconds === 'number' &&
     typeof rec.nanoseconds === 'number' &&
-    Object.keys(rec).length === 2
-  ) {
-    return new Timestamp(rec.seconds, rec.nanoseconds);
+    (keys.length === 2 ||
+      (keys.length === 3 && rec.type === 'firestore/timestamp/1.0'));
+  if (isSerializedTimestamp) {
+    return new Timestamp(rec.seconds as number, rec.nanoseconds as number);
   }
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(rec)) {
