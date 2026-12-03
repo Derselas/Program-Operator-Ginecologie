@@ -1,0 +1,73 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAuthorizedStaff() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/authorizedUsers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/authorizedUsers/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/authorizedUsers/$(request.auth.uid)).data.role == 'staff';
+    }
+
+    // Fiecare utilizator autentificat își poate citi propriul document de autorizare
+    // pentru ca aplicația să verifice rolul. Modificarea rolurilor se face doar prin Admin SDK / Firebase Console.
+    match /authorizedUsers/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAuthorizedStaff());
+      allow write: if false;
+    }
+
+    // Programările operatorii (cazuri)
+    match /cases/{caseId} {
+      allow read, create, update: if isAuthorizedStaff();
+      allow delete: if false; // Cazurile se anulează (status = 'cancelled'), nu se șterg definitiv
+    }
+
+    // Profilurile medicilor
+    match /doctors/{doctorId} {
+      allow read, create, update: if isAuthorizedStaff();
+      allow delete: if false;
+    }
+
+    // Catalogul de tipuri de operații
+    match /procedureTypes/{typeId} {
+      allow read, create, update: if isAuthorizedStaff();
+      allow delete: if false;
+    }
+
+    // Catalogul de proceduri / intervenții
+    match /procedures/{procedureId} {
+      allow read, create, update: if isAuthorizedStaff();
+      allow delete: if false;
+    }
+
+    // Setările aplicației (notificări, semnături tipărire)
+    match /settings/{docId} {
+      allow read, write: if isAuthorizedStaff();
+    }
+
+    // Jurnalele și stările notificărilor (doar citire în aplicație; scriere exclusiv de pe server / Cloud Functions)
+    match /notificationRuns/{dateId} {
+      allow read: if isAuthorizedStaff();
+      allow write: if false;
+    }
+
+    match /notificationDispatches/{dispatchId} {
+      allow read: if isAuthorizedStaff();
+      allow write: if false;
+    }
+
+    match /notificationLogs/{logId} {
+      allow read: if isAuthorizedStaff();
+      allow write: if false;
+    }
+
+    // Blocare implicită pentru orice altă colecție
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,107 @@
+import React from 'react';
+import {
+  BookOpen,
+  CalendarDays,
+  ClipboardList,
+  LogOut,
+  Settings,
+  Stethoscope,
+} from 'lucide-react';
+import { AuthorizedUser } from '../types';
+import { isEmulatorMode } from '../firebase';
+import { isDemoPreviewMode } from '../demoStore';
+
+export type ActiveTab = 'schedule' | 'doctors' | 'catalog' | 'settings';
+
+interface HeaderProps {
+  activeTab: ActiveTab;
+  onSelectTab: (tab: ActiveTab) => void;
+  staffProfile: AuthorizedUser;
+  onLogout: () => Promise<void>;
+}
+
+export const Header: React.FC<HeaderProps> = ({
+  activeTab,
+  onSelectTab,
+  staffProfile,
+  onLogout,
+}) => {
+  return (
+    <header className="app-header no-print">
+      <div className="app-header-inner">
+        <div className="brand-group">
+          <div className="brand-mark">
+            <ClipboardList size={19} />
+          </div>
+          <div>
+            <h1 className="brand-title">Program operator – Obstetrică și Ginecologie</h1>
+            <div className="brand-subtitle">
+              <span>Bloc Operator</span>
+              {isDemoPreviewMode ? (
+                <span className="badge badge-warning">Preview Demo (Date fictive)</span>
+              ) : isEmulatorMode ? (
+                <span className="badge badge-warning">Mod local (Emulator)</span>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        <nav className="nav-tabs" aria-label="Navigare principală">
+          <button
+            type="button"
+            id="nav-schedule"
+            className={`nav-tab ${activeTab === 'schedule' ? 'active' : ''}`}
+            onClick={() => onSelectTab('schedule')}
+          >
+            <CalendarDays size={16} />
+            Program zilnic
+          </button>
+          <button
+            type="button"
+            id="nav-doctors"
+            className={`nav-tab ${activeTab === 'doctors' ? 'active' : ''}`}
+            onClick={() => onSelectTab('doctors')}
+          >
+            <Stethoscope size={16} />
+            Medici
+          </button>
+          <button
+            type="button"
+            id="nav-catalog"
+            className={`nav-tab ${activeTab === 'catalog' ? 'active' : ''}`}
+            onClick={() => onSelectTab('catalog')}
+          >
+            <BookOpen size={16} />
+            Catalog operații
+          </button>
+          <button
+            type="button"
+            id="nav-settings"
+            className={`nav-tab ${activeTab === 'settings' ? 'active' : ''}`}
+            onClick={() => onSelectTab('settings')}
+          >
+            <Settings size={16} />
+            Setări și notificări
+          </button>
+        </nav>
+
+        <div className="user-menu">
+          <div className="user-info">
+            <div className="user-name">{staffProfile.displayName}</div>
+            <div className="user-email">{staffProfile.email}</div>
+          </div>
+          <button
+            type="button"
+            id="btn-logout"
+            className="btn btn-sm"
+            onClick={onLogout}
+            title="Deconectare"
+          >
+            <LogOut size={15} />
+            Deconectare
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+};

@@ -1,0 +1,30 @@
+{
+  "name": "program-operator-ginecologie",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "functions:build": "npm --prefix functions run build",
+    "emulators": "npm run functions:build && npx firebase emulators:start",
+    "seed": "node scripts/seed-emulator.mjs",
+    "create-user": "node scripts/create-user.mjs",
+    "lint:tsc": "tsc --noEmit && npm --prefix functions run build"
+  },
+  "dependencies": {
+    "firebase": "^11.3.1",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "firebase-tools": "^13.31.1",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}
