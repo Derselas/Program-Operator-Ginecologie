@@ -2,7 +2,7 @@ import React from 'react';
 import {
   BookOpen,
   CalendarDays,
-  ClipboardList,
+  HeartPulse,
   LogOut,
   Settings,
   Stethoscope,
@@ -31,7 +31,7 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="app-header-inner">
         <div className="brand-group">
           <div className="brand-mark">
-            <ClipboardList size={19} />
+            <HeartPulse size={20} />
           </div>
           <div>
             <h1 className="brand-title">Program operator – Obstetrică și Ginecologie</h1>

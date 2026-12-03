@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertCircle, ClipboardList, LogIn, LogOut } from 'lucide-react';
+import { AlertCircle, HeartPulse, LogIn, LogOut } from 'lucide-react';
 import { isEmulatorMode } from '../firebase';
 import { isDemoPreviewMode } from '../demoStore';
 
@@ -51,7 +51,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
       <div className="login-card">
         <div className="login-header">
           <div className="brand-mark">
-            <ClipboardList size={20} />
+            <HeartPulse size={21} />
           </div>
           <div>
             <h1 className="login-title">Program operator – Obstetrică și Ginecologie</h1>

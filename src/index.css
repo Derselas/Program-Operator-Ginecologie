@@ -1,16 +1,16 @@
 :root {
-  --bg-canvas: #f3f6f9;
+  --bg-canvas: #fcf7f9;
   --bg-surface: #ffffff;
-  --bg-subtle: #f8fafc;
-  --bg-hover: #f0f5f9;
-  --border-color: #d6e0ea;
-  --border-strong: #b8c7d6;
-  --text-primary: #142230;
-  --text-secondary: #4a5d70;
-  --text-muted: #6c7f93;
-  --primary: #0f4c5c;
-  --primary-hover: #0a3946;
-  --primary-soft: #e6f2f5;
+  --bg-subtle: #faf2f5;
+  --bg-hover: #f9ebf0;
+  --border-color: #ead5de;
+  --border-strong: #d9b5c5;
+  --text-primary: #2b1822;
+  --text-secondary: #664957;
+  --text-muted: #8a6c7b;
+  --primary: #b03060;
+  --primary-hover: #8f224b;
+  --primary-soft: #fceaf1;
   --danger: #b42318;
   --danger-hover: #912018;
   --danger-soft: #fef3f2;
@@ -21,9 +21,9 @@
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
-  --shadow-lg: 0 14px 36px rgba(16, 24, 40, 0.16);
+  --shadow-sm: 0 1px 2px rgba(92, 24, 52, 0.05);
+  --shadow-md: 0 4px 14px rgba(92, 24, 52, 0.08);
+  --shadow-lg: 0 14px 36px rgba(92, 24, 52, 0.16);
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -93,15 +93,16 @@ button {
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
-  background: var(--primary);
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #c63c71 0%, #9b2250 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(176, 48, 96, 0.28);
 }
 
 .brand-title {
@@ -345,7 +346,7 @@ button {
 }
 
 .schedule-table th {
-  background: #edf2f7;
+  background: #f7e6ed;
   color: var(--text-primary);
   font-weight: 600;
   font-size: 12.5px;
@@ -364,7 +365,7 @@ button {
 .schedule-table td {
   padding: 12px 14px;
   border-bottom: 1px solid var(--border-color);
-  border-right: 1px solid #e6edf4;
+  border-right: 1px solid #f2e4ea;
   vertical-align: top;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -616,7 +617,7 @@ button {
 .select:focus,
 .textarea:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(15, 76, 92, 0.12);
+  box-shadow: 0 0 0 3px rgba(176, 48, 96, 0.14);
 }
 
 .textarea {
@@ -806,7 +807,7 @@ button {
 
 .alert-info {
   background: var(--primary-soft);
-  border: 1px solid #b8dce5;
+  border: 1px solid #ecc2d3;
   color: var(--primary);
 }
 
