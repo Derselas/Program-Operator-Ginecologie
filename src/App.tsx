@@ -380,10 +380,12 @@ export function App() {
 
           {activeTab === 'settings' && (
             <SettingsView
+              doctors={doctors}
               notificationSettings={notificationSettings}
               printSettings={printSettings}
               notificationRuns={notificationRuns}
               notificationLogs={notificationLogs}
+              onOpenDoctors={() => setActiveTab('doctors')}
             />
           )}
         </main>

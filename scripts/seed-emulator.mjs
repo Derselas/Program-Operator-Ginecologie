@@ -63,6 +63,7 @@ async function seed() {
       firstName: 'Andrei',
       displayTitle: 'Dr. Exemplu A',
       email: 'dr.exemplu.a@exemplu.ro',
+      phone: '0700 000 001',
       active: true,
     },
     {
@@ -71,6 +72,7 @@ async function seed() {
       firstName: 'Bianca',
       displayTitle: 'Dr. Exemplu B',
       email: 'dr.exemplu.b@exemplu.ro',
+      phone: '0700 000 002',
       active: true,
     },
     {
@@ -79,6 +81,7 @@ async function seed() {
       firstName: 'Cristian',
       displayTitle: 'Dr. Exemplu C',
       email: 'dr.exemplu.c@exemplu.ro',
+      phone: '0700 000 003',
       active: true,
     },
     {
@@ -87,6 +90,7 @@ async function seed() {
       firstName: 'Diana',
       displayTitle: 'Dr. Exemplu D',
       email: 'dr.exemplu.d@exemplu.ro',
+      phone: '0700 000 004',
       active: true,
     },
   ];

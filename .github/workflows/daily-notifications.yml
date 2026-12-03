@@ -1,0 +1,70 @@
+name: Notificări automate prin e-mail (Gratuit – GitHub Actions)
+
+on:
+  schedule:
+    # Rulează la fiecare 15 minute între 12:00 și 20:45 UTC (14:00–23:45 Europe/Bucharest).
+    # Scriptul verifică singur ora configurată în aplicație (implicit 16:00 Europe/Bucharest),
+    # trimite notificarea inițială o singură dată și trimite actualizări doar medicilor afectați.
+    - cron: '*/15 12-20 * * *'
+  workflow_dispatch:
+    inputs:
+      force_run:
+        description: 'Forțează trimiterea acum (ignoră ora 16:00)'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+      target_date:
+        description: 'Data țintă YYYY-MM-DD (lasă gol pentru mâine)'
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  send-notifications:
+    runs-on: ubuntu-latest
+    # Nu rulează dacă secretul Firebase nu a fost configurat încă
+    steps:
+      - name: Verifică configurarea secretului Firebase
+        id: check
+        env:
+          HAS_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
+        run: |
+          if [ "$HAS_SA" != "true" ]; then
+            echo "Secretul FIREBASE_SERVICE_ACCOUNT_JSON nu este configurat încă în GitHub Secrets. Se sare peste trimitere."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install functions dependencies & build
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          npm --prefix functions ci
+          npm --prefix functions run build
+
+      - name: Rulează notificările pentru mâine
+        if: steps.check.outputs.configured == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_SECURE: ${{ secrets.SMTP_SECURE }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          FORCE_RUN: ${{ inputs.force_run || 'false' }}
+          TARGET_DATE: ${{ inputs.target_date || '' }}
+        run: node scripts/send-notifications.mjs

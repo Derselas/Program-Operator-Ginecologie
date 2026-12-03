@@ -1,13 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   Bell,
   Check,
   CheckCircle2,
+  MessageCircle,
   Printer,
   Send,
 } from 'lucide-react';
-import { doc, setDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, setDoc, where } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '../firebase';
 import {
@@ -15,8 +16,11 @@ import {
   getDemoState,
   isDemoPreviewMode,
   saveDemoState,
+  subscribeDemoState,
 } from '../demoStore';
 import {
+  CaseItem,
+  DoctorProfile,
   NotificationLog,
   NotificationRun,
   NotificationSettings,
@@ -27,12 +31,15 @@ import {
   formatTimestampRO,
   getTomorrowBucharest,
 } from '../utils/dates';
+import { buildWhatsAppMessage, buildWhatsAppUrl } from '../utils/whatsapp';
 
 interface SettingsViewProps {
+  doctors: DoctorProfile[];
   notificationSettings: NotificationSettings;
   printSettings: PrintSettings;
   notificationRuns: Record<string, NotificationRun>;
   notificationLogs: NotificationLog[];
+  onOpenDoctors: () => void;
 }
 
 interface TriggerResponse {
@@ -46,10 +53,12 @@ interface TriggerResponse {
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
+  doctors,
   notificationSettings,
   printSettings,
   notificationRuns,
   notificationLogs,
+  onOpenDoctors,
 }) => {
   const [notifForm, setNotifForm] =
     useState<NotificationSettings>(notificationSettings);
@@ -61,6 +70,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [printSavedMsg, setPrintSavedMsg] = useState<string | null>(null);
 
   const [triggerDate, setTriggerDate] = useState(getTomorrowBucharest());
+  const [targetCases, setTargetCases] = useState<CaseItem[]>([]);
   const [triggering, setTriggering] = useState(false);
   const [triggerResult, setTriggerResult] = useState<string | null>(null);
   const [triggerError, setTriggerError] = useState<string | null>(null);
@@ -72,6 +82,65 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   useEffect(() => {
     setPrintForm(printSettings);
   }, [printSettings]);
+
+  useEffect(() => {
+    if (isDemoPreviewMode) {
+      const sync = () => {
+        const s = getDemoState();
+        setTargetCases(
+          s.cases.filter(
+            (c) => c.date === triggerDate && c.status === 'scheduled'
+          )
+        );
+      };
+      sync();
+      return subscribeDemoState(sync);
+    }
+
+    const q = query(
+      collection(db, 'cases'),
+      where('date', '==', triggerDate)
+    );
+    const unsub = onSnapshot(q, (snap) => {
+      const list = snap.docs
+        .map((d) => ({ id: d.id, ...(d.data() as Omit<CaseItem, 'id'>) }))
+        .filter((c) => c.status === 'scheduled');
+      setTargetCases(list);
+    });
+    return () => unsub();
+  }, [triggerDate]);
+
+  const whatsappRecipients = useMemo(() => {
+    const doctorsById = new Map(doctors.map((d) => [d.id, d]));
+    const counts = new Map<
+      string,
+      { doctorId: string; displayTitle: string; phone?: string; count: number }
+    >();
+
+    for (const c of targetCases) {
+      const seen = new Set<string>();
+      for (const m of c.team || []) {
+        if (seen.has(m.doctorId)) continue;
+        seen.add(m.doctorId);
+        const liveDoc = doctorsById.get(m.doctorId);
+        const existing = counts.get(m.doctorId);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          counts.set(m.doctorId, {
+            doctorId: m.doctorId,
+            displayTitle: liveDoc?.displayTitle || m.displayTitle,
+            phone: liveDoc?.phone,
+            count: 1,
+          });
+        }
+      }
+    }
+
+    return Array.from(counts.values()).sort((a, b) =>
+      a.displayTitle.localeCompare(b.displayTitle, 'ro')
+    );
+  }, [targetCases, doctors]);
 
   const handleSaveNotif = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -403,6 +472,109 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           </form>
         </div>
+      </div>
+
+      {/* Notificare rapidă pe WhatsApp (1 click, gratuit) */}
+      <div className="panel" style={{ padding: 20, marginBottom: 20 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 14,
+            flexWrap: 'wrap',
+            marginBottom: 14,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <MessageCircle size={18} color="#15803d" />
+            <div>
+              <h3 style={{ margin: 0, fontSize: 16 }}>
+                Notificare rapidă pe WhatsApp (1 click, gratuit)
+              </h3>
+              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                Deschide WhatsApp cu mesajul pregătit (fără date despre paciente) pentru
+                medicii programați pe <strong>{formatDateDDMMYYYY(triggerDate)}</strong>.
+              </div>
+            </div>
+          </div>
+
+          <input
+            type="date"
+            className="input"
+            style={{ width: 165 }}
+            value={triggerDate}
+            onChange={(e) => setTriggerDate(e.target.value)}
+            aria-label="Data pentru notificări WhatsApp și e-mail"
+          />
+        </div>
+
+        {whatsappRecipients.length === 0 ? (
+          <div style={{ fontSize: 13.5, color: 'var(--text-muted)', padding: '8px 0' }}>
+            Nu există medici programați pentru data de {formatDateDDMMYYYY(triggerDate)}.
+          </div>
+        ) : (
+          <div className="table-container">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Medic</th>
+                  <th>Telefon</th>
+                  <th>Intervenții</th>
+                  <th>Mesaj pregătit</th>
+                  <th style={{ textAlign: 'right' }}>WhatsApp</th>
+                </tr>
+              </thead>
+              <tbody>
+                {whatsappRecipients.map((r) => {
+                  const waUrl = buildWhatsAppUrl({
+                    phone: r.phone,
+                    doctorDisplayTitle: r.displayTitle,
+                    targetDate: triggerDate,
+                    count: r.count,
+                  });
+                  const previewMsg = buildWhatsAppMessage({
+                    doctorDisplayTitle: r.displayTitle,
+                    targetDate: triggerDate,
+                    count: r.count,
+                  });
+
+                  return (
+                    <tr key={r.doctorId}>
+                      <td style={{ fontWeight: 600 }}>{r.displayTitle}</td>
+                      <td>{r.phone || <span style={{ color: 'var(--text-muted)' }}>Lipsă</span>}</td>
+                      <td style={{ fontWeight: 700 }}>{r.count}</td>
+                      <td style={{ fontSize: 12.5, color: 'var(--text-secondary)', maxWidth: 400 }}>
+                        {previewMsg}
+                      </td>
+                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                        {waUrl ? (
+                          <a
+                            href={waUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn-sm btn-whatsapp"
+                          >
+                            <MessageCircle size={14} />
+                            Trimite pe WhatsApp
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={onOpenDoctors}
+                          >
+                            Adaugă telefon
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Declanșare manuală / test + Jurnal notificări */}

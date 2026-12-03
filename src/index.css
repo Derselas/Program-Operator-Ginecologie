@@ -244,6 +244,19 @@ button {
   border-color: var(--danger);
 }
 
+.btn-whatsapp {
+  background: #15803d;
+  border-color: #15803d;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.btn-whatsapp:hover {
+  background: #166534;
+  border-color: #166534;
+  color: #ffffff;
+}
+
 .btn-active {
   background: var(--primary-soft);
   border-color: var(--primary);

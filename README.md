@@ -154,3 +154,33 @@ Firebase oferă două planuri: **Spark (gratuit, fără card)** și **Blaze (pay
    npx firebase deploy
    ```
 6. După finalizare, terminalul va afișa adresa publică (`Hosting URL`, ex. `https://proiectul-tau.web.app`). Creați primul utilizator autorizat (Secțiunea 2.B) și configurați semnăturile și ora notificărilor în pagina **Setări și notificări**.
+
+---
+
+## 6. Varianta 100% GRATUITĂ (fără card / fără planul Blaze) – GitHub Actions + Gmail + WhatsApp
+
+Dacă nu doriți să activați planul Blaze pe Firebase, puteți folosi **planul gratuit Firebase Spark** (pentru Authentication, Firestore și Hosting) împreună cu workflow-ul inclus [`.github/workflows/daily-notifications.yml`](.github/workflows/daily-notifications.yml), care trimite automat e-mailurile de pe serverele GitHub **gratuit, inclusiv când aplicația este închisă**:
+
+1. **Publicați aplicația fără Cloud Functions** (rămâneți pe planul gratuit Spark):
+   ```bash
+   npm run build
+   npx firebase deploy --only hosting,firestore
+   ```
+2. **Generați cheia Firebase Service Account:**
+   - În Firebase Console → **Project Settings → Service accounts** → apăsați **Generate new private key** (se descarcă un fișier `.json`).
+3. **Adăugați secretele în GitHub:**
+   - Deschideți repository-ul pe GitHub → **Settings → Secrets and variables → Actions → New repository secret** și adăugați:
+     - `FIREBASE_SERVICE_ACCOUNT_JSON` — întregul conținut al fișierului `.json` descărcat la pasul 2;
+     - `SMTP_HOST` — ex. `smtp.gmail.com`;
+     - `SMTP_PORT` — `587`;
+     - `SMTP_SECURE` — `false`;
+     - `SMTP_USER` — adresa Gmail (sau Brevo) folosită ca expeditor;
+     - `SMTP_PASS` — **Parola de aplicație** (16 caractere, generată din Google Account → Securitate → Parole pentru aplicații);
+     - `SMTP_FROM` — `"Bloc Operator Obstetrică-Ginecologie <adresa-dvs@gmail.com>"`.
+4. **Cum funcționează automat:**
+   - GitHub Actions rulează automat la fiecare 15 minute între orele 14:00 și 23:45 (ora României), verifică ora configurată în aplicație (implicit `16:00`), trimite o singură notificare pe medic pentru mâine și trimite actualizări doar medicilor afectați dacă programul se modifică ulterior.
+   - Puteți testa oricând și manual din fila **Actions → Notificări automate prin e-mail → Run workflow**.
+5. **WhatsApp cu 1 click (100% gratuit):**
+   - Completați câmpul opțional **Telefon WhatsApp** în pagina **Medici**.
+   - În pagina **Setări și notificări**, secțiunea **Notificare rapidă pe WhatsApp (1 click, gratuit)** afișează fiecare medic programat cu numărul de intervenții și butonul **„Trimite pe WhatsApp”**, care deschide WhatsApp cu mesajul deja pregătit (fără date despre paciente).
+

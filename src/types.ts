@@ -14,6 +14,7 @@ export interface DoctorProfile {
   firstName: string;
   displayTitle: string;
   email: string;
+  phone?: string;
   active: boolean;
   createdAt?: Timestamp | null;
   updatedAt?: Timestamp | null;

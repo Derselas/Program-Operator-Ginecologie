@@ -29,6 +29,7 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
   const [firstName, setFirstName] = useState('');
   const [displayTitle, setDisplayTitle] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [active, setActive] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +42,8 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
         d.lastName.toLowerCase().includes(q) ||
         d.firstName.toLowerCase().includes(q) ||
         d.displayTitle.toLowerCase().includes(q) ||
-        d.email.toLowerCase().includes(q)
+        d.email.toLowerCase().includes(q) ||
+        (d.phone || '').toLowerCase().includes(q)
     );
   }, [doctors, search]);
 
@@ -51,6 +53,7 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
     setFirstName('');
     setDisplayTitle('');
     setEmail('');
+    setPhone('');
     setActive(true);
     setError(null);
     setShowForm(true);
@@ -62,6 +65,7 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
     setFirstName(d.firstName);
     setDisplayTitle(d.displayTitle);
     setEmail(d.email);
+    setPhone(d.phone || '');
     setActive(d.active !== false);
     setError(null);
     setShowForm(true);
@@ -74,6 +78,7 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
     const ln = lastName.trim();
     const fn = firstName.trim();
     const em = email.trim();
+    const ph = phone.trim();
     const dt = displayTitle.trim() || `Dr. ${ln} ${fn}`.trim();
 
     if (!ln || !fn || !em) {
@@ -88,7 +93,15 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
         if (editingId) {
           state.doctors = state.doctors.map((d) =>
             d.id === editingId
-              ? { ...d, lastName: ln, firstName: fn, displayTitle: dt, email: em, active }
+              ? {
+                  ...d,
+                  lastName: ln,
+                  firstName: fn,
+                  displayTitle: dt,
+                  email: em,
+                  phone: ph,
+                  active,
+                }
               : d
           );
         } else {
@@ -98,6 +111,7 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
             firstName: fn,
             displayTitle: dt,
             email: em,
+            phone: ph,
             active: true,
           });
         }
@@ -108,6 +122,7 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
           firstName: fn,
           displayTitle: dt,
           email: em,
+          phone: ph,
           active,
           updatedAt: serverTimestamp(),
         });
@@ -117,6 +132,7 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
           firstName: fn,
           displayTitle: dt,
           email: em,
+          phone: ph,
           active: true,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
@@ -225,7 +241,7 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
                 </span>
               </div>
 
-              <div className="field col-span-3">
+              <div className="field col-span-4">
                 <label htmlFor="doc-email">Adresă profesională de e-mail</label>
                 <input
                   id="doc-email"
@@ -236,6 +252,21 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
                   placeholder="medic@spital.ro"
                   required
                 />
+              </div>
+
+              <div className="field col-span-4">
+                <label htmlFor="doc-phone">Telefon WhatsApp (opțional)</label>
+                <input
+                  id="doc-phone"
+                  type="tel"
+                  className="input"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Ex.: 0722 123 456"
+                />
+                <span className="field-hint">
+                  Folosit pentru butonul gratuit „Trimite pe WhatsApp” (1 click).
+                </span>
               </div>
             </div>
 
@@ -320,7 +351,7 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
               type="text"
               className="input"
               style={{ paddingLeft: 32 }}
-              placeholder="Caută după nume, titulatură sau e-mail..."
+              placeholder="Caută după nume, titulatură, telefon sau e-mail..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -337,6 +368,7 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
                 <th>Titulatură afișată</th>
                 <th>Nume și prenume</th>
                 <th>Adresă de e-mail</th>
+                <th>Telefon (WhatsApp)</th>
                 <th>Stare</th>
                 <th style={{ textAlign: 'right' }}>Acțiuni</th>
               </tr>
@@ -345,7 +377,7 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
               {filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     style={{
                       textAlign: 'center',
                       padding: 32,
@@ -363,6 +395,7 @@ export const DoctorsView: React.FC<DoctorsViewProps> = ({ doctors }) => {
                       {d.lastName} {d.firstName}
                     </td>
                     <td>{d.email}</td>
+                    <td>{d.phone || <span style={{ color: 'var(--text-muted)' }}>—</span>}</td>
                     <td>
                       <span
                         className={`badge ${
