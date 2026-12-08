@@ -27,16 +27,26 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
+      - name: Check Firebase Service Account secret
+        id: check
+        env:
+          HAS_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
+        run: |
+          if [ "$HAS_SA" = "true" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install dependencies
         run: npm ci
 
       - name: Install functions dependencies (for firebase-admin)
-        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
+        if: steps.check.outputs.configured == 'true'
         run: npm --prefix functions ci
 
       - name: Bootstrap real Firebase project & deploy Firestore rules
-        id: fb
-        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
+        if: steps.check.outputs.configured == 'true'
         env:
           SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: |
@@ -50,7 +60,7 @@ jobs:
       - name: Build bundle (Firebase live dacă este conectat, altfel Mod Demo)
         env:
           VITE_BASE_PATH: '/Program-Operator-Ginecologie/'
-          VITE_DEMO_PREVIEW: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' && 'false' || 'true' }}
+          VITE_DEMO_PREVIEW: ${{ steps.check.outputs.configured == 'true' && 'false' || 'true' }}
         run: npm run build
 
       - name: Upload Pages artifact
