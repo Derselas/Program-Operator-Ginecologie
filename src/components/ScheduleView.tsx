@@ -181,56 +181,149 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </button>
           </div>
         ) : (
-          <table className="schedule-table" id="schedule-table">
-            <thead>
-              <tr>
-                <th className="col-nr">Nr. crt.</th>
-                <th className="col-patient">Nume și prenume pacientă</th>
-                <th className="col-age">Vârsta</th>
-                <th className="col-diagnosis">Diagnostic</th>
-                <th className="col-operation">Operație</th>
-                <th className="col-team">Echipa operatorie</th>
-                <th className="col-actions no-print">Acțiuni</th>
-              </tr>
-            </thead>
-            <tbody>
+          <>
+            <div className="desktop-table-wrap">
+              <table className="schedule-table" id="schedule-table">
+                <thead>
+                  <tr>
+                    <th className="col-nr">Nr. crt.</th>
+                    <th className="col-patient">Nume și prenume pacientă</th>
+                    <th className="col-age">Vârsta</th>
+                    <th className="col-diagnosis">Diagnostic</th>
+                    <th className="col-operation">Operație</th>
+                    <th className="col-team">Echipa operatorie</th>
+                    <th className="col-actions no-print">Acțiuni</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeCases.map((item, idx) => {
+                    const orderedTeam = [...(item.team || [])].sort(
+                      (a, b) => Number(Boolean(b.isPrimary)) - Number(Boolean(a.isPrimary))
+                    );
+                    const multiProc = (item.procedures?.length || 0) > 1;
+
+                    return (
+                      <tr key={item.id} data-case-id={item.id}>
+                        <td className="nr-cell">{idx + 1}</td>
+                        <td>
+                          <div className="patient-name">{item.patientName}</div>
+                          <AuditBreadcrumbs
+                            createdByName={item.createdByName}
+                            createdByEmail={item.createdByEmail}
+                            createdAt={item.createdAt}
+                            updatedByName={item.updatedByName}
+                            updatedByEmail={item.updatedByEmail}
+                            updatedAt={item.updatedAt}
+                          />
+                        </td>
+                        <td>{item.age != null ? `${item.age} ani` : '—'}</td>
+                        <td>{item.diagnosis}</td>
+                        <td>
+                          <ul className="procedure-list">
+                            {(item.procedures || []).map((proc, pIdx) => (
+                              <li
+                                key={`${proc.procedureId}-${pIdx}`}
+                                className={`procedure-item ${
+                                  multiProc ? 'procedure-item-multi' : ''
+                                }`}
+                              >
+                                {proc.name}
+                              </li>
+                            ))}
+                          </ul>
+                        </td>
+                        <td>
+                          <ul className="team-list">
+                            {orderedTeam.map((member) => (
+                              <li
+                                key={member.doctorId}
+                                className={
+                                  member.isPrimary ? 'team-member-primary' : undefined
+                                }
+                              >
+                                {member.displayTitle}
+                                {member.isPrimary && (
+                                  <span className="primary-tag">Principal</span>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        </td>
+                        <td className="no-print">
+                          <div className="row-actions">
+                            <button
+                              type="button"
+                              className="btn btn-icon"
+                              disabled={idx === 0 || movingId !== null}
+                              onClick={() => handleMove(item.id, 'up')}
+                              title="Mută mai sus"
+                              aria-label={`Mută mai sus ${item.patientName}`}
+                            >
+                              <ArrowUp size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-icon"
+                              disabled={
+                                idx === activeCases.length - 1 || movingId !== null
+                              }
+                              onClick={() => handleMove(item.id, 'down')}
+                              title="Mută mai jos"
+                              aria-label={`Mută mai jos ${item.patientName}`}
+                            >
+                              <ArrowDown size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              onClick={() => onEditCase(item)}
+                              title="Editează, reprogramează sau anulează"
+                            >
+                              <Edit3 size={14} />
+                              Editează
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mobile-card-list">
               {activeCases.map((item, idx) => {
                 const orderedTeam = [...(item.team || [])].sort(
                   (a, b) => Number(Boolean(b.isPrimary)) - Number(Boolean(a.isPrimary))
                 );
-                const multiProc = (item.procedures?.length || 0) > 1;
-
                 return (
-                  <tr key={item.id} data-case-id={item.id}>
-                    <td className="nr-cell">{idx + 1}</td>
-                    <td>
-                      <div className="patient-name">{item.patientName}</div>
-                      <AuditBreadcrumbs
-                        createdByName={item.createdByName}
-                        createdByEmail={item.createdByEmail}
-                        createdAt={item.createdAt}
-                        updatedByName={item.updatedByName}
-                        updatedByEmail={item.updatedByEmail}
-                        updatedAt={item.updatedAt}
-                      />
-                    </td>
-                    <td>{item.age != null ? `${item.age} ani` : '—'}</td>
-                    <td>{item.diagnosis}</td>
-                    <td>
+                  <article key={item.id} className="mobile-case-card">
+                    <div className="mobile-card-top">
+                      <span className="mobile-nr-pill">#{idx + 1}</span>
+                      <div className="mobile-card-title-wrap">
+                        <div className="patient-name">{item.patientName}</div>
+                        {item.age != null && (
+                          <span className="mobile-card-age">{item.age} ani</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mobile-card-field">
+                      <span className="mobile-field-label">Diagnostic</span>
+                      <div>{item.diagnosis}</div>
+                    </div>
+
+                    <div className="mobile-card-field">
+                      <span className="mobile-field-label">Operație</span>
                       <ul className="procedure-list">
                         {(item.procedures || []).map((proc, pIdx) => (
-                          <li
-                            key={`${proc.procedureId}-${pIdx}`}
-                            className={`procedure-item ${
-                              multiProc ? 'procedure-item-multi' : ''
-                            }`}
-                          >
-                            {proc.name}
-                          </li>
+                          <li key={`${proc.procedureId}-${pIdx}`}>• {proc.name}</li>
                         ))}
                       </ul>
-                    </td>
-                    <td>
+                    </div>
+
+                    <div className="mobile-card-field">
+                      <span className="mobile-field-label">Echipa operatorie</span>
                       <ul className="team-list">
                         {orderedTeam.map((member) => (
                           <li
@@ -246,16 +339,25 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                           </li>
                         ))}
                       </ul>
-                    </td>
-                    <td className="no-print">
-                      <div className="row-actions">
+                    </div>
+
+                    <AuditBreadcrumbs
+                      createdByName={item.createdByName}
+                      createdByEmail={item.createdByEmail}
+                      createdAt={item.createdAt}
+                      updatedByName={item.updatedByName}
+                      updatedByEmail={item.updatedByEmail}
+                      updatedAt={item.updatedAt}
+                    />
+
+                    <div className="mobile-card-actions">
+                      <div style={{ display: 'flex', gap: 6 }}>
                         <button
                           type="button"
                           className="btn btn-icon"
                           disabled={idx === 0 || movingId !== null}
                           onClick={() => handleMove(item.id, 'up')}
-                          title="Mută mai sus"
-                          aria-label={`Mută mai sus ${item.patientName}`}
+                          aria-label="Mută mai sus"
                         >
                           <ArrowUp size={15} />
                         </button>
@@ -266,27 +368,25 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                             idx === activeCases.length - 1 || movingId !== null
                           }
                           onClick={() => handleMove(item.id, 'down')}
-                          title="Mută mai jos"
-                          aria-label={`Mută mai jos ${item.patientName}`}
+                          aria-label="Mută mai jos"
                         >
                           <ArrowDown size={15} />
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => onEditCase(item)}
-                          title="Editează, reprogramează sau anulează"
-                        >
-                          <Edit3 size={14} />
-                          Editează
-                        </button>
                       </div>
-                    </td>
-                  </tr>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => onEditCase(item)}
+                      >
+                        <Edit3 size={14} />
+                        Editează
+                      </button>
+                    </div>
+                  </article>
                 );
               })}
-            </tbody>
-          </table>
+            </div>
+          </>
         )}
       </div>
 

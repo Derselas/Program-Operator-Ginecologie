@@ -694,14 +694,7 @@ export const CaseModal: React.FC<CaseModalProps> = ({
                   </div>
                 )}
 
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '220px 1fr',
-                    gap: 10,
-                    marginBottom: 10,
-                  }}
-                >
+                <div className="proc-filter-row">
                   <select
                     id="procedure-type-filter"
                     className="select"

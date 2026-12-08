@@ -224,82 +224,165 @@ export const ConsultationsView: React.FC<ConsultationsViewProps> = ({
             </button>
           </div>
         ) : (
-          <table className="schedule-table" id="consultations-table">
-            <thead>
-              <tr>
-                <th style={{ width: 74, textAlign: 'center' }}>Ora</th>
-                <th style={{ width: '18%' }}>Nume și prenume pacientă</th>
-                <th style={{ width: 78 }}>Vârsta</th>
-                <th style={{ width: 125 }}>Telefon</th>
-                <th style={{ width: '15%' }}>Medic</th>
-                <th style={{ width: '24%' }}>Motiv / Diagnostic prezumtiv</th>
-                <th style={{ width: 145 }}>Stare</th>
-                <th style={{ width: 230, textAlign: 'right' }}>Acțiuni</th>
-              </tr>
-            </thead>
-            <tbody>
-              {activeConsultations.map((item) => (
-                <tr key={item.id}>
-                  <td className="nr-cell" style={{ fontSize: 14 }}>
-                    {item.time || '—'}
-                  </td>
-                  <td>
-                    <div className="patient-name">{item.patientName}</div>
-                    <AuditBreadcrumbs
-                      createdByName={item.createdByName}
-                      createdByEmail={item.createdByEmail}
-                      createdAt={item.createdAt}
-                      updatedByName={item.updatedByName}
-                      updatedByEmail={item.updatedByEmail}
-                      updatedAt={item.updatedAt}
-                    />
-                  </td>
-                  <td>{item.age != null ? `${item.age} ani` : '—'}</td>
-                  <td>{item.phone || '—'}</td>
-                  <td style={{ fontWeight: 500 }}>{item.doctorDisplayTitle}</td>
-                  <td>{item.reason}</td>
-                  <td>{renderStatusBadge(item)}</td>
-                  <td>
-                    <div className="row-actions" style={{ flexWrap: 'wrap' }}>
-                      {item.status === 'moved_to_surgery' &&
-                      item.linkedSurgeryDate ? (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-active"
-                          onClick={() =>
-                            onOpenSurgeryDate(item.linkedSurgeryDate!)
-                          }
-                          title="Deschide ziua operației în Caiet operații"
-                        >
-                          <ExternalLink size={14} />
-                          Vezi operația
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-primary"
-                          onClick={() => onMoveToSurgery(item)}
-                          title="Mută pacienta în Caietul de operații cu datele precompletate"
-                        >
-                          <ArrowRightCircle size={14} />
-                          Programează operație
-                        </button>
-                      )}
+          <>
+            <div className="desktop-table-wrap">
+              <table className="schedule-table" id="consultations-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 74, textAlign: 'center' }}>Ora</th>
+                    <th style={{ width: '18%' }}>Nume și prenume pacientă</th>
+                    <th style={{ width: 78 }}>Vârsta</th>
+                    <th style={{ width: 125 }}>Telefon</th>
+                    <th style={{ width: '15%' }}>Medic</th>
+                    <th style={{ width: '24%' }}>Motiv / Diagnostic prezumtiv</th>
+                    <th style={{ width: 145 }}>Stare</th>
+                    <th style={{ width: 230, textAlign: 'right' }}>Acțiuni</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeConsultations.map((item) => (
+                    <tr key={item.id}>
+                      <td className="nr-cell" style={{ fontSize: 14 }}>
+                        {item.time || '—'}
+                      </td>
+                      <td>
+                        <div className="patient-name">{item.patientName}</div>
+                        <AuditBreadcrumbs
+                          createdByName={item.createdByName}
+                          createdByEmail={item.createdByEmail}
+                          createdAt={item.createdAt}
+                          updatedByName={item.updatedByName}
+                          updatedByEmail={item.updatedByEmail}
+                          updatedAt={item.updatedAt}
+                        />
+                      </td>
+                      <td>{item.age != null ? `${item.age} ani` : '—'}</td>
+                      <td>{item.phone || '—'}</td>
+                      <td style={{ fontWeight: 500 }}>{item.doctorDisplayTitle}</td>
+                      <td>{item.reason}</td>
+                      <td>{renderStatusBadge(item)}</td>
+                      <td>
+                        <div className="row-actions" style={{ flexWrap: 'wrap' }}>
+                          {item.status === 'moved_to_surgery' &&
+                          item.linkedSurgeryDate ? (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-active"
+                              onClick={() =>
+                                onOpenSurgeryDate(item.linkedSurgeryDate!)
+                              }
+                              title="Deschide ziua operației în Caiet operații"
+                            >
+                              <ExternalLink size={14} />
+                              Vezi operația
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-primary"
+                              onClick={() => onMoveToSurgery(item)}
+                              title="Mută pacienta în Caietul de operații cu datele precompletate"
+                            >
+                              <ArrowRightCircle size={14} />
+                              Programează operație
+                            </button>
+                          )}
 
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => onEditConsultation(item)}
+                          >
+                            <Edit3 size={14} />
+                            Editează
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mobile-card-list">
+              {activeConsultations.map((item) => (
+                <article key={item.id} className="mobile-case-card">
+                  <div className="mobile-card-top">
+                    <span className="mobile-nr-pill">{item.time || '—'}</span>
+                    <div className="mobile-card-title-wrap">
+                      <div className="patient-name">{item.patientName}</div>
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 2 }}>
+                        {item.age != null && (
+                          <span className="mobile-card-age">{item.age} ani</span>
+                        )}
+                        {renderStatusBadge(item)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mobile-card-field">
+                    <span className="mobile-field-label">Medic</span>
+                    <div style={{ fontWeight: 500 }}>{item.doctorDisplayTitle}</div>
+                  </div>
+
+                  {item.phone && (
+                    <div className="mobile-card-field">
+                      <span className="mobile-field-label">Telefon</span>
+                      <div>{item.phone}</div>
+                    </div>
+                  )}
+
+                  <div className="mobile-card-field">
+                    <span className="mobile-field-label">Motiv / Diagnostic prezumtiv</span>
+                    <div>{item.reason}</div>
+                  </div>
+
+                  <AuditBreadcrumbs
+                    createdByName={item.createdByName}
+                    createdByEmail={item.createdByEmail}
+                    createdAt={item.createdAt}
+                    updatedByName={item.updatedByName}
+                    updatedByEmail={item.updatedByEmail}
+                    updatedAt={item.updatedAt}
+                  />
+
+                  <div className="mobile-card-actions">
+                    {item.status === 'moved_to_surgery' &&
+                    item.linkedSurgeryDate ? (
                       <button
                         type="button"
-                        className="btn btn-sm"
-                        onClick={() => onEditConsultation(item)}
+                        className="btn btn-sm btn-active"
+                        style={{ flex: 1 }}
+                        onClick={() => onOpenSurgeryDate(item.linkedSurgeryDate!)}
                       >
-                        <Edit3 size={14} />
-                        Editează
+                        <ExternalLink size={14} />
+                        Vezi operația
                       </button>
-                    </div>
-                  </td>
-                </tr>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        style={{ flex: 1 }}
+                        onClick={() => onMoveToSurgery(item)}
+                      >
+                        <ArrowRightCircle size={14} />
+                        Programează operație
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => onEditConsultation(item)}
+                    >
+                      <Edit3 size={14} />
+                      Editează
+                    </button>
+                  </div>
+                </article>
               ))}
-            </tbody>
-          </table>
+            </div>
+          </>
         )}
       </div>
 

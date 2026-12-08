@@ -151,6 +151,9 @@ export function App() {
                 procedures: payload.procedures,
                 team: payload.team,
                 doctorIds,
+                cancelledAt: null,
+                cancelledByEmail: null,
+                cancelledByName: null,
                 updatedByUid: staffProfile.uid,
                 updatedByEmail: staffProfile.email,
                 updatedByName: staffProfile.displayName,
@@ -158,9 +161,24 @@ export function App() {
               }
             : c
         );
+        if (dateChanged && existing.sourceConsultationId) {
+          state.consultations = (state.consultations || []).map((cons) =>
+            cons.id === existing.sourceConsultationId
+              ? { ...cons, linkedSurgeryDate: payload.date, updatedAt: now }
+              : cons
+          );
+        }
         saveDemoState(state);
-        if (dateChanged) {
+        if (dateChanged || payload.date !== selectedDate) {
           setSelectedDate(payload.date);
+        }
+        if (wasCancelled) {
+          setStatusBanner(
+            `Operația pentru „${payload.patientName}” a fost redeschisă și programată pe ${formatDateDDMMYYYY(
+              payload.date
+            )}.`
+          );
+        } else if (dateChanged) {
           setStatusBanner(
             `Cazul „${payload.patientName}” a fost reprogramat pentru data de ${formatDateDDMMYYYY(
               payload.date
@@ -213,6 +231,7 @@ export function App() {
         }
 
         saveDemoState(state);
+        setSelectedDate(payload.date);
         if (payload.sourceConsultationId) {
           setStatusBanner(
             `Pacienta „${payload.patientName}” a fost mutată în Caiet operații pentru data de ${formatDateDDMMYYYY(
@@ -220,7 +239,6 @@ export function App() {
             )}.`
           );
         } else {
-          if (payload.date !== selectedDate) setSelectedDate(payload.date);
           setStatusBanner(`Pacienta „${payload.patientName}” a fost adăugată în program.`);
         }
       }
@@ -245,6 +263,9 @@ export function App() {
         procedures: payload.procedures,
         team: payload.team,
         doctorIds,
+        cancelledAt: null,
+        cancelledByEmail: null,
+        cancelledByName: null,
         updatedByUid: staffProfile.uid,
         updatedByEmail: staffProfile.email,
         updatedByName: staffProfile.displayName,
@@ -258,8 +279,16 @@ export function App() {
         });
       }
 
-      if (dateChanged) {
+      if (dateChanged || payload.date !== selectedDate) {
         setSelectedDate(payload.date);
+      }
+      if (wasCancelled) {
+        setStatusBanner(
+          `Operația pentru „${payload.patientName}” a fost redeschisă și programată pe ${formatDateDDMMYYYY(
+            payload.date
+          )}.`
+        );
+      } else if (dateChanged) {
         setStatusBanner(
           `Cazul „${payload.patientName}” a fost reprogramat pentru data de ${formatDateDDMMYYYY(
             payload.date
@@ -291,6 +320,7 @@ export function App() {
         updatedAt: serverTimestamp(),
       });
 
+      setSelectedDate(payload.date);
       if (payload.sourceConsultationId) {
         await updateDoc(doc(db, 'consultations', payload.sourceConsultationId), {
           status: 'moved_to_surgery',
@@ -307,9 +337,6 @@ export function App() {
           )}.`
         );
       } else {
-        if (payload.date !== selectedDate) {
-          setSelectedDate(payload.date);
-        }
         setStatusBanner(`Pacienta „${payload.patientName}” a fost adăugată în program.`);
       }
     }

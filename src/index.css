@@ -1116,6 +1116,83 @@ button {
   display: none;
 }
 
+/* ==================== Mobile Cards (ascunse pe desktop) ==================== */
+.proc-filter-row {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.mobile-card-list {
+  display: none;
+}
+
+.mobile-case-card {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg-surface);
+}
+
+.mobile-case-card:last-child {
+  border-bottom: none;
+}
+
+.mobile-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.mobile-nr-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.mobile-card-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.mobile-card-age {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.mobile-card-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13.5px;
+}
+
+.mobile-field-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.mobile-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+}
+
 @media (max-width: 1024px) {
   .two-col-grid {
     grid-template-columns: 1fr;
@@ -1126,6 +1203,145 @@ button {
   .col-span-4,
   .col-span-3 {
     grid-column: span 12;
+  }
+}
+
+@media (max-width: 768px) {
+  .app-header-inner {
+    padding: 10px 14px 8px;
+    gap: 10px;
+    min-height: auto;
+  }
+
+  .brand-group {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+  }
+
+  .brand-title {
+    font-size: 14.5px;
+  }
+
+  .user-menu {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-color);
+    order: 3;
+  }
+
+  .user-info {
+    text-align: left;
+  }
+
+  .nav-tabs {
+    width: 100%;
+    order: 2;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .nav-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-tab {
+    flex-shrink: 0;
+    padding: 7px 11px;
+    font-size: 13px;
+  }
+
+  .app-main {
+    padding: 14px 12px 32px;
+  }
+
+  .schedule-toolbar {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .toolbar-group {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .toolbar-group .date-input-wrap {
+    flex: 1;
+    min-width: 150px;
+  }
+
+  .toolbar-group .select,
+  .toolbar-group > div {
+    width: 100% !important;
+  }
+
+  .toolbar-group > .btn-primary,
+  .toolbar-group > .btn {
+    flex: 1;
+  }
+
+  .schedule-date-title {
+    font-size: 16px;
+  }
+
+  .desktop-table-wrap {
+    display: none;
+  }
+
+  .mobile-card-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal-backdrop {
+    padding: 10px;
+  }
+
+  .modal-header {
+    padding: 13px 15px;
+  }
+
+  .modal-title {
+    font-size: 15.5px;
+  }
+
+  .modal-body {
+    padding: 14px 15px;
+  }
+
+  .modal-footer {
+    padding: 12px 15px;
+  }
+
+  .modal-footer > div {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .form-grid {
+    gap: 12px;
+  }
+
+  .field {
+    grid-column: span 12 !important;
+  }
+
+  .login-card {
+    padding: 22px 18px;
+  }
+
+  .proc-filter-row {
+    grid-template-columns: 1fr;
   }
 }
 
