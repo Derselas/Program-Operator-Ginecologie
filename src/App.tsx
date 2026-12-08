@@ -35,6 +35,7 @@ import { PrintableSheet, PrintSheetModal } from './components/PrintSheetModal';
 import { DoctorsView } from './components/DoctorsView';
 import { CatalogView } from './components/CatalogView';
 import { SettingsView } from './components/SettingsView';
+import { UsersView } from './components/UsersView';
 
 export function App() {
   const {
@@ -62,12 +63,14 @@ export function App() {
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
   const isAuthorized = Boolean(firebaseUser && staffProfile);
+  const isMasterAdmin = staffProfile?.role === 'admin';
 
   const {
     cases,
     casesLoading,
     consultations,
     consultationsLoading,
+    authorizedUsers,
     doctors,
     procedureTypes,
     procedures,
@@ -75,7 +78,7 @@ export function App() {
     printSettings,
     notificationRuns,
     notificationLogs,
-  } = useScheduleData(selectedDate, consultationDate, isAuthorized);
+  } = useScheduleData(selectedDate, consultationDate, isAuthorized, isMasterAdmin);
 
   if (authLoading) {
     return (
@@ -394,6 +397,9 @@ export function App() {
           ? {
               ...c,
               status: 'cancelled',
+              cancelledAt: now,
+              cancelledByEmail: staffProfile.email,
+              cancelledByName: staffProfile.displayName,
               updatedByUid: staffProfile.uid,
               updatedByEmail: staffProfile.email,
               updatedByName: staffProfile.displayName,
@@ -408,6 +414,9 @@ export function App() {
 
     await updateDoc(doc(db, 'consultations', item.id), {
       status: 'cancelled',
+      cancelledAt: serverTimestamp(),
+      cancelledByEmail: staffProfile.email,
+      cancelledByName: staffProfile.displayName,
       updatedByUid: staffProfile.uid,
       updatedByEmail: staffProfile.email,
       updatedByName: staffProfile.displayName,
@@ -427,6 +436,7 @@ export function App() {
               status: 'cancelled',
               cancelledAt: now,
               cancelledByEmail: staffProfile.email,
+              cancelledByName: staffProfile.displayName,
               updatedByUid: staffProfile.uid,
               updatedByEmail: staffProfile.email,
               updatedByName: staffProfile.displayName,
@@ -443,6 +453,7 @@ export function App() {
       status: 'cancelled',
       cancelledAt: serverTimestamp(),
       cancelledByEmail: staffProfile.email,
+      cancelledByName: staffProfile.displayName,
       updatedByUid: staffProfile.uid,
       updatedByEmail: staffProfile.email,
       updatedByName: staffProfile.displayName,
@@ -592,7 +603,15 @@ export function App() {
               onOpenDoctors={() => setActiveTab('doctors')}
             />
           )}
+
+          {activeTab === 'users' && isMasterAdmin && (
+            <UsersView users={authorizedUsers} currentUid={staffProfile.uid} />
+          )}
         </main>
+
+        <footer className="app-footer no-print">
+          All rights reserved Negrea Danut
+        </footer>
       </div>
 
       {caseModalOpen && (

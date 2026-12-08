@@ -15,6 +15,7 @@ import {
   subscribeDemoState,
 } from '../demoStore';
 import {
+  AuthorizedUser,
   CaseItem,
   ConsultationItem,
   DEFAULT_NOTIFICATION_SETTINGS,
@@ -31,12 +32,14 @@ import {
 export function useScheduleData(
   selectedDate: string,
   consultationDate: string,
-  enabled: boolean
+  enabled: boolean,
+  isMasterAdmin: boolean
 ) {
   const [cases, setCases] = useState<CaseItem[]>([]);
   const [casesLoading, setCasesLoading] = useState(true);
   const [consultations, setConsultations] = useState<ConsultationItem[]>([]);
   const [consultationsLoading, setConsultationsLoading] = useState(true);
+  const [authorizedUsers, setAuthorizedUsers] = useState<AuthorizedUser[]>([]);
   const [doctors, setDoctors] = useState<DoctorProfile[]>([]);
   const [procedureTypes, setProcedureTypes] = useState<ProcedureType[]>([]);
   const [procedures, setProcedures] = useState<ProcedureItem[]>([]);
@@ -55,6 +58,7 @@ export function useScheduleData(
       setCasesLoading(false);
       setConsultations([]);
       setConsultationsLoading(false);
+      setAuthorizedUsers([]);
       return;
     }
 
@@ -70,6 +74,9 @@ export function useScheduleData(
           (s.consultations || [])
             .filter((c) => c.date === consultationDate)
             .sort((a, b) => (a.time || '').localeCompare(b.time || ''))
+        );
+        setAuthorizedUsers(
+          (s.users || []).map(({ password: _pw, ...profile }) => profile)
         );
         setDoctors(
           [...s.doctors].sort((a, b) =>
@@ -246,11 +253,35 @@ export function useScheduleData(
     };
   }, [enabled]);
 
+  useEffect(() => {
+    if (!enabled || !isMasterAdmin || isDemoPreviewMode) {
+      if (!isDemoPreviewMode) setAuthorizedUsers([]);
+      return;
+    }
+
+    const unsubUsers = onSnapshot(collection(db, 'authorizedUsers'), (snap) => {
+      const list: AuthorizedUser[] = snap.docs
+        .map((d) => ({
+          uid: d.id,
+          ...(d.data() as Omit<AuthorizedUser, 'uid'>),
+        }))
+        .sort((a, b) => {
+          if (a.role === 'admin' && b.role !== 'admin') return -1;
+          if (b.role === 'admin' && a.role !== 'admin') return 1;
+          return a.displayName.localeCompare(b.displayName, 'ro');
+        });
+      setAuthorizedUsers(list);
+    });
+
+    return () => unsubUsers();
+  }, [enabled, isMasterAdmin]);
+
   return {
     cases,
     casesLoading,
     consultations,
     consultationsLoading,
+    authorizedUsers,
     doctors,
     procedureTypes,
     procedures,

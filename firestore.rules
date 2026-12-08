@@ -6,18 +6,29 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isMasterAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/authorizedUsers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/authorizedUsers/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/authorizedUsers/$(request.auth.uid)).data.role == 'admin';
+    }
+
     function isAuthorizedStaff() {
       return isSignedIn()
         && exists(/databases/$(database)/documents/authorizedUsers/$(request.auth.uid))
         && get(/databases/$(database)/documents/authorizedUsers/$(request.auth.uid)).data.active == true
-        && get(/databases/$(database)/documents/authorizedUsers/$(request.auth.uid)).data.role == 'staff';
+        && (
+          get(/databases/$(database)/documents/authorizedUsers/$(request.auth.uid)).data.role == 'staff'
+          || get(/databases/$(database)/documents/authorizedUsers/$(request.auth.uid)).data.role == 'admin'
+        );
     }
 
-    // Fiecare utilizator autentificat își poate citi propriul document de autorizare
-    // pentru ca aplicația să verifice rolul. Modificarea rolurilor se face doar prin Admin SDK / Firebase Console.
+    // Fiecare utilizator autentificat își poate citi propriul document de autorizare.
+    // Contul Master (role == 'admin') poate crea și administra conturile de personal direct din aplicație.
     match /authorizedUsers/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isAuthorizedStaff());
-      allow write: if false;
+      allow read: if isSignedIn() && (request.auth.uid == uid || isMasterAdmin());
+      allow create, update: if isMasterAdmin();
+      allow delete: if false;
     }
 
     // Programările operatorii (Caiet operații)

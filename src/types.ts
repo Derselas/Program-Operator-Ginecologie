@@ -1,11 +1,21 @@
 import { Timestamp } from 'firebase/firestore';
 
+export type StaffCategory =
+  | 'Master'
+  | 'Medic'
+  | 'Medic rezident'
+  | 'Asistent'
+  | 'Personal programare';
+
 export interface AuthorizedUser {
   uid: string;
+  username?: string;
   email: string;
   displayName: string;
-  role: 'staff';
+  role: 'admin' | 'staff';
+  staffCategory?: StaffCategory | string;
   active: boolean;
+  createdAt?: Timestamp | null;
 }
 
 export interface DoctorProfile {
@@ -72,6 +82,7 @@ export interface CaseItem {
   updatedAt?: Timestamp | null;
   cancelledAt?: Timestamp | null;
   cancelledByEmail?: string | null;
+  cancelledByName?: string | null;
   sourceConsultationId?: string | null;
 }
 
@@ -103,6 +114,9 @@ export interface ConsultationItem {
   updatedByEmail: string;
   updatedByName: string;
   updatedAt?: Timestamp | null;
+  cancelledAt?: Timestamp | null;
+  cancelledByEmail?: string | null;
+  cancelledByName?: string | null;
 }
 
 export interface NotificationSettings {

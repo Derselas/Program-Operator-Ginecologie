@@ -31,10 +31,33 @@ function getTodayBucharest() {
 async function seed() {
   console.log('Inițializare date fictive în emulatorul local Firebase...');
 
-  // 1. Utilizator autorizat demonstrativ
+  // 1. Cont Master (Derselas)
+  const masterEmail = 'derselas@program-operator.ro';
+  let masterRecord;
+  try {
+    masterRecord = await auth.getUserByEmail(masterEmail);
+  } catch {
+    masterRecord = await auth.createUser({
+      email: masterEmail,
+      password: 'D3rs3las8$',
+      displayName: 'Derselas',
+    });
+  }
+
+  await db.collection('authorizedUsers').doc(masterRecord.uid).set({
+    username: 'Derselas',
+    email: masterEmail,
+    displayName: 'Derselas',
+    role: 'admin',
+    staffCategory: 'Master',
+    active: true,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+  // 2. Utilizator autorizat demonstrativ (personal)
   const demoEmail = 'programare@exemplu.ro';
   const demoPassword = 'ParolaDemo2026!';
-  const demoName = 'Personal Programare Demo';
+  const demoName = 'Asist. Programare Demo';
 
   let userRecord;
   try {
@@ -48,9 +71,11 @@ async function seed() {
   }
 
   await db.collection('authorizedUsers').doc(userRecord.uid).set({
+    username: 'programare',
     email: demoEmail,
     displayName: demoName,
     role: 'staff',
+    staffCategory: 'Asistent',
     active: true,
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
   });

@@ -16,6 +16,7 @@ import {
   getTodayBucharest,
   getTomorrowBucharest,
 } from '../utils/dates';
+import { AuditBreadcrumbs } from './AuditBreadcrumbs';
 
 interface ConsultationsViewProps {
   selectedDate: string;
@@ -244,6 +245,14 @@ export const ConsultationsView: React.FC<ConsultationsViewProps> = ({
                   </td>
                   <td>
                     <div className="patient-name">{item.patientName}</div>
+                    <AuditBreadcrumbs
+                      createdByName={item.createdByName}
+                      createdByEmail={item.createdByEmail}
+                      createdAt={item.createdAt}
+                      updatedByName={item.updatedByName}
+                      updatedByEmail={item.updatedByEmail}
+                      updatedAt={item.updatedAt}
+                    />
                   </td>
                   <td>{item.age != null ? `${item.age} ani` : '—'}</td>
                   <td>{item.phone || '—'}</td>
@@ -327,6 +336,17 @@ export const ConsultationsView: React.FC<ConsultationsViewProps> = ({
                       <td style={{ textAlign: 'center' }}>{item.time}</td>
                       <td>
                         <div className="patient-name">{item.patientName}</div>
+                        <AuditBreadcrumbs
+                          createdByName={item.createdByName}
+                          createdByEmail={item.createdByEmail}
+                          createdAt={item.createdAt}
+                          updatedByName={item.updatedByName}
+                          updatedByEmail={item.updatedByEmail}
+                          updatedAt={item.updatedAt}
+                          cancelledByName={item.cancelledByName}
+                          cancelledByEmail={item.cancelledByEmail}
+                          cancelledAt={item.cancelledAt}
+                        />
                       </td>
                       <td>{item.doctorDisplayTitle}</td>
                       <td>{item.reason}</td>

@@ -117,10 +117,11 @@ export const triggerNotificationsNow = onCall(
       .doc(request.auth.uid)
       .get();
 
+    const userRole = authUserSnap.data()?.role;
     if (
       !authUserSnap.exists ||
       authUserSnap.data()?.active !== true ||
-      authUserSnap.data()?.role !== 'staff'
+      (userRole !== 'staff' && userRole !== 'admin')
     ) {
       throw new HttpsError(
         'permission-denied',

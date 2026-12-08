@@ -7,6 +7,7 @@ import {
   LogOut,
   Settings,
   Stethoscope,
+  Users,
 } from 'lucide-react';
 import { AuthorizedUser } from '../types';
 import { isEmulatorMode } from '../firebase';
@@ -17,7 +18,8 @@ export type ActiveTab =
   | 'consultations'
   | 'doctors'
   | 'catalog'
-  | 'settings';
+  | 'settings'
+  | 'users';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -98,12 +100,32 @@ export const Header: React.FC<HeaderProps> = ({
             <Settings size={16} />
             Setări și notificări
           </button>
+          {staffProfile.role === 'admin' && (
+            <button
+              type="button"
+              id="nav-users"
+              className={`nav-tab ${activeTab === 'users' ? 'active' : ''}`}
+              onClick={() => onSelectTab('users')}
+            >
+              <Users size={16} />
+              Utilizatori
+            </button>
+          )}
         </nav>
 
         <div className="user-menu">
           <div className="user-info">
-            <div className="user-name">{staffProfile.displayName}</div>
-            <div className="user-email">{staffProfile.email}</div>
+            <div className="user-name">
+              {staffProfile.displayName}{' '}
+              {staffProfile.staffCategory && (
+                <span className="badge badge-primary" style={{ marginLeft: 4 }}>
+                  {staffProfile.staffCategory}
+                </span>
+              )}
+            </div>
+            <div className="user-email">
+              {staffProfile.username || staffProfile.email}
+            </div>
           </div>
           <button
             type="button"

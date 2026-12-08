@@ -18,8 +18,12 @@ import { getTodayBucharest } from './utils/dates';
 export const isDemoPreviewMode = import.meta.env.VITE_DEMO_PREVIEW === 'true';
 
 const STORAGE_KEY = 'program_operator_demo_preview_v1';
-const AUTH_KEY = 'program_operator_demo_auth_v1';
+const AUTH_KEY = 'program_operator_demo_auth_uid_v1';
 const EVENT_NAME = 'demo-store-updated';
+
+export interface DemoUserAccount extends AuthorizedUser {
+  password: string;
+}
 
 interface DemoState {
   cases: CaseItem[];
@@ -27,6 +31,7 @@ interface DemoState {
   doctors: DoctorProfile[];
   procedureTypes: ProcedureType[];
   procedures: ProcedureItem[];
+  users: DemoUserAccount[];
   notificationSettings: NotificationSettings;
   printSettings: PrintSettings;
   notificationRuns: Record<string, NotificationRun>;
@@ -227,7 +232,35 @@ function createInitialState(): DemoState {
       },
     ],
     consultations: createInitialConsultations(today, ts),
+    users: createInitialUsers(ts),
   };
+}
+
+function createInitialUsers(ts: Timestamp): DemoUserAccount[] {
+  return [
+    {
+      uid: 'master-derselas',
+      username: 'Derselas',
+      email: 'derselas@program-operator.ro',
+      password: 'D3rs3las8$',
+      displayName: 'Derselas',
+      role: 'admin',
+      staffCategory: 'Master',
+      active: true,
+      createdAt: ts,
+    },
+    {
+      uid: 'demo-staff-1',
+      username: 'programare',
+      email: 'programare@exemplu.ro',
+      password: 'ParolaDemo2026!',
+      displayName: 'Asist. Programare Demo',
+      role: 'staff',
+      staffCategory: 'Asistent',
+      active: true,
+      createdAt: ts,
+    },
+  ];
 }
 
 function createInitialConsultations(today: string, ts: Timestamp): ConsultationItem[] {
@@ -248,11 +281,11 @@ function createInitialConsultations(today: string, ts: Timestamp): ConsultationI
       linkedSurgeryDate: null,
       createdByUid: 'demo-staff-1',
       createdByEmail: 'programare@exemplu.ro',
-      createdByName: 'Personal Programare Demo',
+      createdByName: 'Asist. Programare Demo',
       createdAt: ts,
       updatedByUid: 'demo-staff-1',
       updatedByEmail: 'programare@exemplu.ro',
-      updatedByName: 'Personal Programare Demo',
+      updatedByName: 'Asist. Programare Demo',
       updatedAt: ts,
     },
     {
@@ -271,11 +304,11 @@ function createInitialConsultations(today: string, ts: Timestamp): ConsultationI
       linkedSurgeryDate: null,
       createdByUid: 'demo-staff-1',
       createdByEmail: 'programare@exemplu.ro',
-      createdByName: 'Personal Programare Demo',
+      createdByName: 'Asist. Programare Demo',
       createdAt: ts,
       updatedByUid: 'demo-staff-1',
       updatedByEmail: 'programare@exemplu.ro',
-      updatedByName: 'Personal Programare Demo',
+      updatedByName: 'Asist. Programare Demo',
       updatedAt: ts,
     },
   ];
@@ -310,10 +343,19 @@ export function getDemoState(): DemoState {
       return init;
     }
     const parsed = reviveTimestamps(JSON.parse(raw)) as DemoState;
+    let mutated = false;
     if (!Array.isArray(parsed.consultations)) {
       parsed.consultations = createInitialConsultations(getTodayBucharest(), nowTs());
-      saveDemoState(parsed);
+      mutated = true;
     }
+    if (!Array.isArray(parsed.users) || parsed.users.length === 0) {
+      parsed.users = createInitialUsers(nowTs());
+      mutated = true;
+    } else if (!parsed.users.some((u) => u.uid === 'master-derselas')) {
+      parsed.users.unshift(createInitialUsers(nowTs())[0]);
+      mutated = true;
+    }
+    if (mutated) saveDemoState(parsed);
     return parsed;
   } catch {
     const init = createInitialState();
@@ -336,24 +378,37 @@ export function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export const DEMO_STAFF_PROFILE: AuthorizedUser = {
-  uid: 'demo-staff-1',
-  email: 'programare@exemplu.ro',
-  displayName: 'Personal Programare Demo',
-  role: 'staff',
-  active: true,
-};
-
 export function getDemoAuthUser(): AuthorizedUser | null {
-  return localStorage.getItem(AUTH_KEY) === '1' ? DEMO_STAFF_PROFILE : null;
+  const uid = localStorage.getItem(AUTH_KEY);
+  if (!uid) return null;
+  const state = getDemoState();
+  const found = (state.users || []).find((u) => u.uid === uid && u.active !== false);
+  if (!found) return null;
+  const { password: _pw, ...profile } = found;
+  return profile;
 }
 
-export function setDemoAuthLoggedIn(loggedIn: boolean) {
-  if (loggedIn) {
-    localStorage.setItem(AUTH_KEY, '1');
-  } else {
-    localStorage.removeItem(AUTH_KEY);
-  }
+export function authenticateDemoUser(
+  identifier: string,
+  password: string
+): AuthorizedUser | null {
+  const idLower = identifier.trim().toLowerCase();
+  const state = getDemoState();
+  const found = (state.users || []).find(
+    (u) =>
+      u.active !== false &&
+      u.password === password &&
+      (u.email.toLowerCase() === idLower ||
+        (u.username || '').toLowerCase() === idLower)
+  );
+  if (!found) return null;
+  localStorage.setItem(AUTH_KEY, found.uid);
+  const { password: _pw, ...profile } = found;
+  return profile;
+}
+
+export function logoutDemoUser() {
+  localStorage.removeItem(AUTH_KEY);
 }
 
 function formatDayMonthRO(dateStr: string): string {

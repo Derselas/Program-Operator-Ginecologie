@@ -18,6 +18,7 @@ import {
   getTodayBucharest,
   getTomorrowBucharest,
 } from '../utils/dates';
+import { AuditBreadcrumbs } from './AuditBreadcrumbs';
 
 interface ScheduleViewProps {
   selectedDate: string;
@@ -204,6 +205,14 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     <td className="nr-cell">{idx + 1}</td>
                     <td>
                       <div className="patient-name">{item.patientName}</div>
+                      <AuditBreadcrumbs
+                        createdByName={item.createdByName}
+                        createdByEmail={item.createdByEmail}
+                        createdAt={item.createdAt}
+                        updatedByName={item.updatedByName}
+                        updatedByEmail={item.updatedByEmail}
+                        updatedAt={item.updatedAt}
+                      />
                     </td>
                     <td>{item.age != null ? `${item.age} ani` : '—'}</td>
                     <td>{item.diagnosis}</td>
@@ -314,6 +323,17 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       </td>
                       <td>
                         <div className="patient-name">{item.patientName}</div>
+                        <AuditBreadcrumbs
+                          createdByName={item.createdByName}
+                          createdByEmail={item.createdByEmail}
+                          createdAt={item.createdAt}
+                          updatedByName={item.updatedByName}
+                          updatedByEmail={item.updatedByEmail}
+                          updatedAt={item.updatedAt}
+                          cancelledByName={item.cancelledByName}
+                          cancelledByEmail={item.cancelledByEmail}
+                          cancelledAt={item.cancelledAt}
+                        />
                       </td>
                       <td>{item.age != null ? `${item.age} ani` : '—'}</td>
                       <td>{item.diagnosis}</td>

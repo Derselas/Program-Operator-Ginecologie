@@ -6,12 +6,12 @@ import {
   signOut,
 } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import { auth, db, normalizeLoginEmail } from '../firebase';
 import {
-  DEMO_STAFF_PROFILE,
+  authenticateDemoUser,
   getDemoAuthUser,
   isDemoPreviewMode,
-  setDemoAuthLoggedIn,
+  logoutDemoUser,
 } from '../demoStore';
 import { AuthorizedUser } from '../types';
 
@@ -20,7 +20,7 @@ export interface AuthState {
   staffProfile: AuthorizedUser | null;
   loading: boolean;
   unauthorizedError: string | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (identifier: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -34,7 +34,9 @@ export function useAuth(): AuthState {
     if (isDemoPreviewMode) {
       const existing = getDemoAuthUser();
       setStaffProfile(existing);
-      setFirebaseUser(existing ? ({ uid: existing.uid, email: existing.email } as User) : null);
+      setFirebaseUser(
+        existing ? ({ uid: existing.uid, email: existing.email } as User) : null
+      );
       setLoading(false);
       return;
     }
@@ -59,7 +61,8 @@ export function useAuth(): AuthState {
           );
         } else {
           const data = snap.data();
-          if (data.active !== true || data.role !== 'staff') {
+          const role = data.role === 'admin' ? 'admin' : data.role === 'staff' ? 'staff' : null;
+          if (data.active !== true || !role) {
             setStaffProfile(null);
             setUnauthorizedError(
               'Accesul pentru acest cont este dezactivat. Contactați administratorul.'
@@ -67,11 +70,17 @@ export function useAuth(): AuthState {
           } else {
             setStaffProfile({
               uid: user.uid,
+              username: data.username ? String(data.username) : undefined,
               email: String(data.email || user.email || ''),
               displayName: String(
                 data.displayName || user.displayName || user.email || 'Personal autorizat'
               ),
-              role: 'staff',
+              role,
+              staffCategory: data.staffCategory
+                ? String(data.staffCategory)
+                : role === 'admin'
+                  ? 'Master'
+                  : 'Personal programare',
               active: true,
             });
           }
@@ -90,26 +99,27 @@ export function useAuth(): AuthState {
     return () => unsubscribe();
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (identifier: string, password: string) => {
     setUnauthorizedError(null);
     if (isDemoPreviewMode) {
-      if (email.trim() === 'programare@exemplu.ro' && password === 'ParolaDemo2026!') {
-        setDemoAuthLoggedIn(true);
-        setStaffProfile(DEMO_STAFF_PROFILE);
-        setFirebaseUser({ uid: DEMO_STAFF_PROFILE.uid, email: DEMO_STAFF_PROFILE.email } as User);
+      const profile = authenticateDemoUser(identifier, password);
+      if (profile) {
+        setStaffProfile(profile);
+        setFirebaseUser({ uid: profile.uid, email: profile.email } as User);
         return;
       }
       const err = new Error('Invalid credentials') as Error & { code?: string };
       err.code = 'auth/invalid-credential';
       throw err;
     }
-    await signInWithEmailAndPassword(auth, email.trim(), password);
+    const email = normalizeLoginEmail(identifier);
+    await signInWithEmailAndPassword(auth, email, password);
   };
 
   const logout = async () => {
     setUnauthorizedError(null);
     if (isDemoPreviewMode) {
-      setDemoAuthLoggedIn(false);
+      logoutDemoUser();
       setStaffProfile(null);
       setFirebaseUser(null);
       return;

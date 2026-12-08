@@ -17,8 +17,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
   unauthorizedError,
 }) => {
   const showDemoHint = isEmulatorMode || isDemoPreviewMode;
-  const [email, setEmail] = useState(showDemoHint ? 'programare@exemplu.ro' : '');
-  const [password, setPassword] = useState(showDemoHint ? 'ParolaDemo2026!' : '');
+  const [identifier, setIdentifier] = useState(showDemoHint ? 'Derselas' : '');
+  const [password, setPassword] = useState(showDemoHint ? 'D3rs3las8$' : '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,7 +27,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
     setError(null);
     setSubmitting(true);
     try {
-      await onLogin(email, password);
+      await onLogin(identifier, password);
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
       if (
@@ -35,7 +35,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
         code === 'auth/wrong-password' ||
         code === 'auth/user-not-found'
       ) {
-        setError('Adresa de e-mail sau parola este incorectă.');
+        setError('Utilizatorul / adresa de e-mail sau parola este incorectă.');
       } else if (code === 'auth/too-many-requests') {
         setError('Prea multe încercări eșuate. Încercați din nou peste câteva minute.');
       } else {
@@ -47,7 +47,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
   };
 
   return (
-    <div className="login-page">
+    <div className="login-page" style={{ flexDirection: 'column', gap: 16 }}>
       <div className="login-card">
         <div className="login-header">
           <div className="brand-mark">
@@ -56,7 +56,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
           <div>
             <h1 className="login-title">Program operator – Obstetrică și Ginecologie</h1>
             <p className="login-subtitle">
-              Autentificare pentru personalul autorizat al blocului operator
+              Autentificare pentru personalul autorizat (medici, rezidenți, asistenți)
             </p>
           </div>
         </div>
@@ -83,15 +83,15 @@ export const LoginView: React.FC<LoginViewProps> = ({
         ) : (
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div className="field">
-              <label htmlFor="login-email">Adresă de e-mail</label>
+              <label htmlFor="login-email">Utilizator sau adresă de e-mail</label>
               <input
                 id="login-email"
-                type="email"
+                type="text"
                 className="input"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="nume@spital.ro"
-                autoComplete="email"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="Ex.: Derselas sau nume@spital.ro"
+                autoComplete="username"
                 required
               />
             </div>
@@ -132,12 +132,15 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   : 'Mediu local de testare (Emulator Firebase)'}
               </strong>
               <br />
-              Cont demonstrativ precompletat: <code>programare@exemplu.ro</code> /{' '}
-              <code>ParolaDemo2026!</code>
+              Cont Master precompletat: <code>Derselas</code>
             </div>
           </div>
         )}
       </div>
+
+      <footer className="app-footer no-print">
+        All rights reserved Negrea Danut
+      </footer>
     </div>
   );
 };

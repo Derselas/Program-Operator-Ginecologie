@@ -1,5 +1,10 @@
-import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth } from 'firebase/auth';
+import { deleteApp, initializeApp } from 'firebase/app';
+import {
+  connectAuthEmulator,
+  createUserWithEmailAndPassword,
+  getAuth,
+  signOut,
+} from 'firebase/auth';
 import {
   connectFirestoreEmulator,
   getFirestore,
@@ -13,7 +18,7 @@ const useEmulators =
     (window.location.hostname === 'localhost' ||
       window.location.hostname === '127.0.0.1'));
 
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'demo-api-key',
   authDomain:
     import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ||
@@ -44,4 +49,47 @@ if (useEmulators) {
   connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
   connectFirestoreEmulator(db, host, 8080);
   connectFunctionsEmulator(functions, host, 5001);
+}
+
+/**
+ * Normalizează un nume de utilizator simplu (ex. "Derselas" sau "dr.popescu") într-o adresă
+ * compatibilă cu Firebase Auth. Dacă utilizatorul introduce deja un e-mail, îl păstrează ca atare.
+ */
+export function normalizeLoginEmail(identifier: string): string {
+  const trimmed = identifier.trim();
+  if (trimmed.includes('@')) return trimmed.toLowerCase();
+  const slug = trimmed.toLowerCase().replace(/\s+/g, '.');
+  return `${slug}@program-operator.ro`;
+}
+
+/**
+ * Creează un utilizator nou în Firebase Authentication folosind o instanță secundară temporară,
+ * astfel încât Contul Master să rămână autentificat (funcționează 100% gratuit pe planul Spark).
+ */
+export async function createStaffFirebaseAuthAccount(
+  email: string,
+  password: string
+): Promise<string> {
+  const secondaryApp = initializeApp(
+    firebaseConfig,
+    `user-creator-${Date.now()}`
+  );
+  try {
+    const secondaryAuth = getAuth(secondaryApp);
+    if (useEmulators) {
+      connectAuthEmulator(secondaryAuth, 'http://127.0.0.1:9099', {
+        disableWarnings: true,
+      });
+    }
+    const cred = await createUserWithEmailAndPassword(
+      secondaryAuth,
+      email,
+      password
+    );
+    const uid = cred.user.uid;
+    await signOut(secondaryAuth);
+    return uid;
+  } finally {
+    await deleteApp(secondaryApp);
+  }
 }
