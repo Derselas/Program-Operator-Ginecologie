@@ -106,17 +106,18 @@ export function useScheduleData(
     setCasesLoading(true);
     const q = query(
       collection(db, 'cases'),
-      where('date', '==', selectedDate),
-      orderBy('orderIndex', 'asc')
+      where('date', '==', selectedDate)
     );
 
     const unsub = onSnapshot(
       q,
       (snap) => {
-        const list: CaseItem[] = snap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<CaseItem, 'id'>),
-        }));
+        const list: CaseItem[] = snap.docs
+          .map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<CaseItem, 'id'>),
+          }))
+          .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
         setCases(list);
         setCasesLoading(false);
       },
@@ -135,17 +136,18 @@ export function useScheduleData(
     setConsultationsLoading(true);
     const q = query(
       collection(db, 'consultations'),
-      where('date', '==', consultationDate),
-      orderBy('time', 'asc')
+      where('date', '==', consultationDate)
     );
 
     const unsub = onSnapshot(
       q,
       (snap) => {
-        const list: ConsultationItem[] = snap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<ConsultationItem, 'id'>),
-        }));
+        const list: ConsultationItem[] = snap.docs
+          .map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<ConsultationItem, 'id'>),
+          }))
+          .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
         setConsultations(list);
         setConsultationsLoading(false);
       },
