@@ -30,10 +30,27 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build preview bundle
+      - name: Install functions dependencies (for firebase-admin)
+        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
+        run: npm --prefix functions ci
+
+      - name: Bootstrap real Firebase project & deploy Firestore rules
+        id: fb
+        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
         env:
-          VITE_DEMO_PREVIEW: 'true'
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          printf '%s' "$SA_JSON" > /tmp/fb-sa.json
+          export GOOGLE_APPLICATION_CREDENTIALS=/tmp/fb-sa.json
+          node scripts/ci-firebase-bootstrap.mjs
+          PROJECT_ID=$(node -e "console.log(JSON.parse(require('fs').readFileSync('/tmp/fb-sa.json','utf8')).project_id)")
+          npx firebase deploy --only firestore --project "$PROJECT_ID" --non-interactive || echo "Atenție: regulile Firestore nu au putut fi publicate automat."
+          rm -f /tmp/fb-sa.json
+
+      - name: Build bundle (Firebase live dacă este conectat, altfel Mod Demo)
+        env:
           VITE_BASE_PATH: '/Program-Operator-Ginecologie/'
+          VITE_DEMO_PREVIEW: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' && 'false' || 'true' }}
         run: npm run build
 
       - name: Upload Pages artifact
