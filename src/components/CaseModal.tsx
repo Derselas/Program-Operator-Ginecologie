@@ -25,11 +25,12 @@ import {
   CaseItem,
   CaseProcedureSnapshot,
   CaseTeamMember,
+  ConsultationItem,
   DoctorProfile,
   ProcedureItem,
   ProcedureType,
 } from '../types';
-import { formatTimestampRO } from '../utils/dates';
+import { addDays, formatDateDDMMYYYY, formatTimestampRO, getTomorrowBucharest } from '../utils/dates';
 
 export interface CaseFormPayload {
   date: string;
@@ -39,11 +40,13 @@ export interface CaseFormPayload {
   procedures: CaseProcedureSnapshot[];
   team: CaseTeamMember[];
   status: 'scheduled' | 'cancelled';
+  sourceConsultationId?: string | null;
 }
 
 interface CaseModalProps {
   initialDate: string;
   editingCase: CaseItem | null;
+  prefillFromConsultation?: ConsultationItem | null;
   doctors: DoctorProfile[];
   procedureTypes: ProcedureType[];
   procedures: ProcedureItem[];
@@ -55,6 +58,7 @@ interface CaseModalProps {
 export const CaseModal: React.FC<CaseModalProps> = ({
   initialDate,
   editingCase,
+  prefillFromConsultation,
   doctors,
   procedureTypes,
   procedures,
@@ -62,17 +66,43 @@ export const CaseModal: React.FC<CaseModalProps> = ({
   onCancelCase,
   onClose,
 }) => {
-  const [date, setDate] = useState(editingCase?.date || initialDate);
-  const [patientName, setPatientName] = useState(editingCase?.patientName || '');
-  const [ageInput, setAgeInput] = useState(
-    editingCase?.age != null ? String(editingCase.age) : ''
+  const defaultTransferDate = prefillFromConsultation
+    ? prefillFromConsultation.date >= getTomorrowBucharest()
+      ? addDays(prefillFromConsultation.date, 1)
+      : getTomorrowBucharest()
+    : initialDate;
+
+  const initialTeamFromConsult: CaseTeamMember[] =
+    !editingCase && prefillFromConsultation?.doctorId
+      ? [
+          {
+            doctorId: prefillFromConsultation.doctorId,
+            displayTitle: prefillFromConsultation.doctorDisplayTitle,
+            email: prefillFromConsultation.doctorEmail,
+            isPrimary: true,
+          },
+        ]
+      : [];
+
+  const [date, setDate] = useState(editingCase?.date || defaultTransferDate);
+  const [patientName, setPatientName] = useState(
+    editingCase?.patientName || prefillFromConsultation?.patientName || ''
   );
-  const [diagnosis, setDiagnosis] = useState(editingCase?.diagnosis || '');
+  const [ageInput, setAgeInput] = useState(
+    editingCase?.age != null
+      ? String(editingCase.age)
+      : prefillFromConsultation?.age != null
+        ? String(prefillFromConsultation.age)
+        : ''
+  );
+  const [diagnosis, setDiagnosis] = useState(
+    editingCase?.diagnosis || prefillFromConsultation?.reason || ''
+  );
   const [selectedProcedures, setSelectedProcedures] = useState<CaseProcedureSnapshot[]>(
     editingCase?.procedures || []
   );
   const [selectedTeam, setSelectedTeam] = useState<CaseTeamMember[]>(
-    editingCase?.team || []
+    editingCase?.team || initialTeamFromConsult
   );
 
   // Filtrare catalog operații
@@ -406,6 +436,8 @@ export const CaseModal: React.FC<CaseModalProps> = ({
           procedures: selectedProcedures,
           team: normalizedTeam,
           status: 'scheduled',
+          sourceConsultationId:
+            editingCase?.sourceConsultationId ?? prefillFromConsultation?.id ?? null,
         },
         editingCase
       );
@@ -442,7 +474,9 @@ export const CaseModal: React.FC<CaseModalProps> = ({
               ? editingCase.status === 'cancelled'
                 ? 'Redeschidere caz anulat'
                 : 'Editare programare pacientă'
-              : 'Adăugare pacientă în program'}
+              : prefillFromConsultation
+                ? 'Programare la operație (din Caiet consultații)'
+                : 'Adăugare pacientă în program'}
           </h2>
           <button
             type="button"
@@ -456,6 +490,18 @@ export const CaseModal: React.FC<CaseModalProps> = ({
 
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
+            {prefillFromConsultation && !editingCase && (
+              <div className="alert alert-info" style={{ marginBottom: 16 }}>
+                <div>
+                  <strong>Transfer din Caiet consultații</strong> (consultația din{' '}
+                  {formatDateDDMMYYYY(prefillFromConsultation.date)}, ora{' '}
+                  {prefillFromConsultation.time}). Datele pacientei și medicul curant
+                  au fost precompletate — alegeți data operației, procedurile și
+                  echipa operatorie.
+                </div>
+              </div>
+            )}
+
             {error && (
               <div className="alert alert-error" style={{ marginBottom: 16 }}>
                 <AlertCircle size={17} style={{ flexShrink: 0, marginTop: 1 }} />

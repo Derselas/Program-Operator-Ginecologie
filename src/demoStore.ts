@@ -2,6 +2,7 @@ import { Timestamp } from 'firebase/firestore';
 import {
   AuthorizedUser,
   CaseItem,
+  ConsultationItem,
   DEFAULT_NOTIFICATION_SETTINGS,
   DEFAULT_PRINT_SETTINGS,
   DoctorProfile,
@@ -22,6 +23,7 @@ const EVENT_NAME = 'demo-store-updated';
 
 interface DemoState {
   cases: CaseItem[];
+  consultations: ConsultationItem[];
   doctors: DoctorProfile[];
   procedureTypes: ProcedureType[];
   procedures: ProcedureItem[];
@@ -224,7 +226,59 @@ function createInitialState(): DemoState {
         updatedAt: ts,
       },
     ],
+    consultations: createInitialConsultations(today, ts),
   };
+}
+
+function createInitialConsultations(today: string, ts: Timestamp): ConsultationItem[] {
+  return [
+    {
+      id: 'demo-consult-today-1',
+      date: today,
+      time: '09:30',
+      status: 'scheduled',
+      patientName: 'Pacientă consultație demonstrativă B',
+      age: 34,
+      phone: '0700 111 222',
+      doctorId: 'doc-exemplu-a',
+      doctorDisplayTitle: 'Dr. Exemplu A',
+      doctorEmail: 'dr.exemplu.a@exemplu.ro',
+      reason: 'Polip endometrial suspect ecografic – evaluare pentru histeroscopie',
+      linkedCaseId: null,
+      linkedSurgeryDate: null,
+      createdByUid: 'demo-staff-1',
+      createdByEmail: 'programare@exemplu.ro',
+      createdByName: 'Personal Programare Demo',
+      createdAt: ts,
+      updatedByUid: 'demo-staff-1',
+      updatedByEmail: 'programare@exemplu.ro',
+      updatedByName: 'Personal Programare Demo',
+      updatedAt: ts,
+    },
+    {
+      id: 'demo-consult-today-2',
+      date: today,
+      time: '11:00',
+      status: 'completed',
+      patientName: 'Pacientă consultație demonstrativă C',
+      age: 29,
+      phone: '0700 333 444',
+      doctorId: 'doc-exemplu-b',
+      doctorDisplayTitle: 'Dr. Exemplu B',
+      doctorEmail: 'dr.exemplu.b@exemplu.ro',
+      reason: 'Chist ovarian persistent 6 cm – indicație chirurgicală laparoscopică',
+      linkedCaseId: null,
+      linkedSurgeryDate: null,
+      createdByUid: 'demo-staff-1',
+      createdByEmail: 'programare@exemplu.ro',
+      createdByName: 'Personal Programare Demo',
+      createdAt: ts,
+      updatedByUid: 'demo-staff-1',
+      updatedByEmail: 'programare@exemplu.ro',
+      updatedByName: 'Personal Programare Demo',
+      updatedAt: ts,
+    },
+  ];
 }
 
 function reviveTimestamps(obj: unknown): unknown {
@@ -255,7 +309,12 @@ export function getDemoState(): DemoState {
       saveDemoState(init);
       return init;
     }
-    return reviveTimestamps(JSON.parse(raw)) as DemoState;
+    const parsed = reviveTimestamps(JSON.parse(raw)) as DemoState;
+    if (!Array.isArray(parsed.consultations)) {
+      parsed.consultations = createInitialConsultations(getTodayBucharest(), nowTs());
+      saveDemoState(parsed);
+    }
+    return parsed;
   } catch {
     const init = createInitialState();
     saveDemoState(init);

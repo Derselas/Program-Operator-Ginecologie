@@ -20,11 +20,16 @@ import {
 } from './demoStore';
 import { useAuth } from './hooks/useAuth';
 import { useScheduleData } from './hooks/useScheduleData';
-import { CaseItem } from './types';
+import { CaseItem, ConsultationItem } from './types';
 import { formatDateDDMMYYYY, getTodayBucharest } from './utils/dates';
 import { LoginView } from './components/LoginView';
 import { ActiveTab, Header } from './components/Header';
 import { ScheduleView } from './components/ScheduleView';
+import { ConsultationsView } from './components/ConsultationsView';
+import {
+  ConsultationFormPayload,
+  ConsultationModal,
+} from './components/ConsultationModal';
 import { CaseFormPayload, CaseModal } from './components/CaseModal';
 import { PrintableSheet, PrintSheetModal } from './components/PrintSheetModal';
 import { DoctorsView } from './components/DoctorsView';
@@ -43,8 +48,16 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('schedule');
   const [selectedDate, setSelectedDate] = useState<string>(getTodayBucharest());
+  const [consultationDate, setConsultationDate] = useState<string>(
+    getTodayBucharest()
+  );
   const [caseModalOpen, setCaseModalOpen] = useState(false);
   const [editingCase, setEditingCase] = useState<CaseItem | null>(null);
+  const [transferringConsultation, setTransferringConsultation] =
+    useState<ConsultationItem | null>(null);
+  const [consultationModalOpen, setConsultationModalOpen] = useState(false);
+  const [editingConsultation, setEditingConsultation] =
+    useState<ConsultationItem | null>(null);
   const [printPreviewOpen, setPrintPreviewOpen] = useState(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
@@ -53,6 +66,8 @@ export function App() {
   const {
     cases,
     casesLoading,
+    consultations,
+    consultationsLoading,
     doctors,
     procedureTypes,
     procedures,
@@ -60,7 +75,7 @@ export function App() {
     printSettings,
     notificationRuns,
     notificationLogs,
-  } = useScheduleData(selectedDate, isAuthorized);
+  } = useScheduleData(selectedDate, consultationDate, isAuthorized);
 
   if (authLoading) {
     return (
@@ -154,8 +169,9 @@ export function App() {
           );
         }
       } else {
+        const newCaseId = makeId('case');
         state.cases.push({
-          id: makeId('case'),
+          id: newCaseId,
           date: payload.date,
           orderIndex: maxForDate + 1,
           status: 'scheduled',
@@ -165,6 +181,7 @@ export function App() {
           procedures: payload.procedures,
           team: payload.team,
           doctorIds,
+          sourceConsultationId: payload.sourceConsultationId ?? null,
           createdByUid: staffProfile.uid,
           createdByEmail: staffProfile.email,
           createdByName: staffProfile.displayName,
@@ -174,9 +191,35 @@ export function App() {
           updatedByName: staffProfile.displayName,
           updatedAt: now,
         });
+
+        if (payload.sourceConsultationId) {
+          state.consultations = (state.consultations || []).map((cons) =>
+            cons.id === payload.sourceConsultationId
+              ? {
+                  ...cons,
+                  status: 'moved_to_surgery',
+                  linkedCaseId: newCaseId,
+                  linkedSurgeryDate: payload.date,
+                  updatedByUid: staffProfile.uid,
+                  updatedByEmail: staffProfile.email,
+                  updatedByName: staffProfile.displayName,
+                  updatedAt: now,
+                }
+              : cons
+          );
+        }
+
         saveDemoState(state);
-        if (payload.date !== selectedDate) setSelectedDate(payload.date);
-        setStatusBanner(`Pacienta „${payload.patientName}” a fost adăugată în program.`);
+        if (payload.sourceConsultationId) {
+          setStatusBanner(
+            `Pacienta „${payload.patientName}” a fost mutată în Caiet operații pentru data de ${formatDateDDMMYYYY(
+              payload.date
+            )}.`
+          );
+        } else {
+          if (payload.date !== selectedDate) setSelectedDate(payload.date);
+          setStatusBanner(`Pacienta „${payload.patientName}” a fost adăugată în program.`);
+        }
       }
       return;
     }
@@ -205,6 +248,13 @@ export function App() {
         updatedAt: serverTimestamp(),
       });
 
+      if (dateChanged && existing.sourceConsultationId) {
+        await updateDoc(doc(db, 'consultations', existing.sourceConsultationId), {
+          linkedSurgeryDate: payload.date,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
       if (dateChanged) {
         setSelectedDate(payload.date);
         setStatusBanner(
@@ -217,7 +267,7 @@ export function App() {
       }
     } else {
       const nextOrderIndex = await getNextOrderIndexForDate(payload.date);
-      await addDoc(collection(db, 'cases'), {
+      const caseRef = await addDoc(collection(db, 'cases'), {
         date: payload.date,
         orderIndex: nextOrderIndex,
         status: 'scheduled',
@@ -227,6 +277,7 @@ export function App() {
         procedures: payload.procedures,
         team: payload.team,
         doctorIds,
+        sourceConsultationId: payload.sourceConsultationId ?? null,
         createdByUid: staffProfile.uid,
         createdByEmail: staffProfile.email,
         createdByName: staffProfile.displayName,
@@ -237,11 +288,132 @@ export function App() {
         updatedAt: serverTimestamp(),
       });
 
-      if (payload.date !== selectedDate) {
-        setSelectedDate(payload.date);
+      if (payload.sourceConsultationId) {
+        await updateDoc(doc(db, 'consultations', payload.sourceConsultationId), {
+          status: 'moved_to_surgery',
+          linkedCaseId: caseRef.id,
+          linkedSurgeryDate: payload.date,
+          updatedByUid: staffProfile.uid,
+          updatedByEmail: staffProfile.email,
+          updatedByName: staffProfile.displayName,
+          updatedAt: serverTimestamp(),
+        });
+        setStatusBanner(
+          `Pacienta „${payload.patientName}” a fost mutată în Caiet operații pentru data de ${formatDateDDMMYYYY(
+            payload.date
+          )}.`
+        );
+      } else {
+        if (payload.date !== selectedDate) {
+          setSelectedDate(payload.date);
+        }
+        setStatusBanner(`Pacienta „${payload.patientName}” a fost adăugată în program.`);
       }
-      setStatusBanner(`Pacienta „${payload.patientName}” a fost adăugată în program.`);
     }
+  };
+
+  const handleSaveConsultation = async (
+    payload: ConsultationFormPayload,
+    existing?: ConsultationItem | null
+  ) => {
+    setStatusBanner(null);
+    if (isDemoPreviewMode) {
+      const state = getDemoState();
+      const now = Timestamp.now();
+      if (!Array.isArray(state.consultations)) state.consultations = [];
+      if (existing) {
+        state.consultations = state.consultations.map((c) =>
+          c.id === existing.id
+            ? {
+                ...c,
+                ...payload,
+                updatedByUid: staffProfile.uid,
+                updatedByEmail: staffProfile.email,
+                updatedByName: staffProfile.displayName,
+                updatedAt: now,
+              }
+            : c
+        );
+        setStatusBanner(`Consultația pentru „${payload.patientName}” a fost actualizată.`);
+      } else {
+        state.consultations.push({
+          id: makeId('consult'),
+          ...payload,
+          linkedCaseId: null,
+          linkedSurgeryDate: null,
+          createdByUid: staffProfile.uid,
+          createdByEmail: staffProfile.email,
+          createdByName: staffProfile.displayName,
+          createdAt: now,
+          updatedByUid: staffProfile.uid,
+          updatedByEmail: staffProfile.email,
+          updatedByName: staffProfile.displayName,
+          updatedAt: now,
+        });
+        setStatusBanner(`Consultația pentru „${payload.patientName}” a fost adăugată.`);
+      }
+      saveDemoState(state);
+      if (payload.date !== consultationDate) setConsultationDate(payload.date);
+      return;
+    }
+
+    if (existing) {
+      await updateDoc(doc(db, 'consultations', existing.id), {
+        ...payload,
+        updatedByUid: staffProfile.uid,
+        updatedByEmail: staffProfile.email,
+        updatedByName: staffProfile.displayName,
+        updatedAt: serverTimestamp(),
+      });
+      setStatusBanner(`Consultația pentru „${payload.patientName}” a fost actualizată.`);
+    } else {
+      await addDoc(collection(db, 'consultations'), {
+        ...payload,
+        linkedCaseId: null,
+        linkedSurgeryDate: null,
+        createdByUid: staffProfile.uid,
+        createdByEmail: staffProfile.email,
+        createdByName: staffProfile.displayName,
+        createdAt: serverTimestamp(),
+        updatedByUid: staffProfile.uid,
+        updatedByEmail: staffProfile.email,
+        updatedByName: staffProfile.displayName,
+        updatedAt: serverTimestamp(),
+      });
+      setStatusBanner(`Consultația pentru „${payload.patientName}” a fost adăugată.`);
+    }
+    if (payload.date !== consultationDate) setConsultationDate(payload.date);
+  };
+
+  const handleCancelConsultation = async (item: ConsultationItem) => {
+    if (isDemoPreviewMode) {
+      const state = getDemoState();
+      const now = Timestamp.now();
+      state.consultations = (state.consultations || []).map((c) =>
+        c.id === item.id
+          ? {
+              ...c,
+              status: 'cancelled',
+              updatedByUid: staffProfile.uid,
+              updatedByEmail: staffProfile.email,
+              updatedByName: staffProfile.displayName,
+              updatedAt: now,
+            }
+          : c
+      );
+      saveDemoState(state);
+      setStatusBanner(`Consultația pentru „${item.patientName}” a fost anulată.`);
+      return;
+    }
+
+    await updateDoc(doc(db, 'consultations', item.id), {
+      status: 'cancelled',
+      updatedByUid: staffProfile.uid,
+      updatedByEmail: staffProfile.email,
+      updatedByName: staffProfile.displayName,
+      updatedAt: serverTimestamp(),
+    });
+    setStatusBanner(`Consultația pentru „${item.patientName}” a fost anulată.`);
   };
 
   const handleCancelCase = async (item: CaseItem) => {
@@ -357,15 +529,47 @@ export function App() {
               notificationRun={notificationRuns[selectedDate]}
               onAddCase={() => {
                 setEditingCase(null);
+                setTransferringConsultation(null);
                 setCaseModalOpen(true);
               }}
               onEditCase={(item) => {
                 setEditingCase(item);
+                setTransferringConsultation(null);
                 setCaseModalOpen(true);
               }}
               onMoveCase={handleMoveCase}
               onOpenPrintPreview={() => setPrintPreviewOpen(true)}
               onOpenSettings={() => setActiveTab('settings')}
+            />
+          )}
+
+          {activeTab === 'consultations' && (
+            <ConsultationsView
+              selectedDate={consultationDate}
+              onChangeDate={(d) => {
+                setConsultationDate(d);
+                setStatusBanner(null);
+              }}
+              consultations={consultations}
+              loading={consultationsLoading}
+              doctors={doctors}
+              onAddConsultation={() => {
+                setEditingConsultation(null);
+                setConsultationModalOpen(true);
+              }}
+              onEditConsultation={(item) => {
+                setEditingConsultation(item);
+                setConsultationModalOpen(true);
+              }}
+              onMoveToSurgery={(item) => {
+                setEditingCase(null);
+                setTransferringConsultation(item);
+                setCaseModalOpen(true);
+              }}
+              onOpenSurgeryDate={(surgeryDate) => {
+                setSelectedDate(surgeryDate);
+                setActiveTab('schedule');
+              }}
             />
           )}
 
@@ -395,6 +599,7 @@ export function App() {
         <CaseModal
           initialDate={selectedDate}
           editingCase={editingCase}
+          prefillFromConsultation={transferringConsultation}
           doctors={doctors}
           procedureTypes={procedureTypes}
           procedures={procedures}
@@ -403,6 +608,21 @@ export function App() {
           onClose={() => {
             setCaseModalOpen(false);
             setEditingCase(null);
+            setTransferringConsultation(null);
+          }}
+        />
+      )}
+
+      {consultationModalOpen && (
+        <ConsultationModal
+          initialDate={consultationDate}
+          editingConsultation={editingConsultation}
+          doctors={doctors}
+          onSave={handleSaveConsultation}
+          onCancelConsultation={handleCancelConsultation}
+          onClose={() => {
+            setConsultationModalOpen(false);
+            setEditingConsultation(null);
           }}
         />
       )}

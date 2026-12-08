@@ -20,10 +20,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Programările operatorii (cazuri)
+    // Programările operatorii (Caiet operații)
     match /cases/{caseId} {
       allow read, create, update: if isAuthorizedStaff();
       allow delete: if false; // Cazurile se anulează (status = 'cancelled'), nu se șterg definitiv
+    }
+
+    // Programările pentru consultații (Caiet consultații)
+    match /consultations/{consultationId} {
+      allow read, create, update: if isAuthorizedStaff();
+      allow delete: if false; // Consultațiile se anulează (status = 'cancelled'), nu se șterg definitiv
     }
 
     // Profilurile medicilor

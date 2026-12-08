@@ -565,8 +565,13 @@ button {
 }
 
 .badge-neutral {
-  background: #edf2f7;
+  background: #f4eaee;
   color: var(--text-secondary);
+}
+
+.badge-primary {
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 /* ==================== Forms & Inputs ==================== */

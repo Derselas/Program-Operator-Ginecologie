@@ -72,6 +72,37 @@ export interface CaseItem {
   updatedAt?: Timestamp | null;
   cancelledAt?: Timestamp | null;
   cancelledByEmail?: string | null;
+  sourceConsultationId?: string | null;
+}
+
+export type ConsultationStatus =
+  | 'scheduled'
+  | 'completed'
+  | 'moved_to_surgery'
+  | 'cancelled';
+
+export interface ConsultationItem {
+  id: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:mm
+  status: ConsultationStatus;
+  patientName: string;
+  age: number | null;
+  phone?: string;
+  doctorId: string;
+  doctorDisplayTitle: string;
+  doctorEmail: string;
+  reason: string; // Motiv consultație / Diagnostic prezumtiv / Observații
+  linkedCaseId?: string | null;
+  linkedSurgeryDate?: string | null;
+  createdByUid: string;
+  createdByEmail: string;
+  createdByName: string;
+  createdAt?: Timestamp | null;
+  updatedByUid: string;
+  updatedByEmail: string;
+  updatedByName: string;
+  updatedAt?: Timestamp | null;
 }
 
 export interface NotificationSettings {

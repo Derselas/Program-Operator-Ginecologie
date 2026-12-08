@@ -16,6 +16,7 @@ import {
 } from '../demoStore';
 import {
   CaseItem,
+  ConsultationItem,
   DEFAULT_NOTIFICATION_SETTINGS,
   DEFAULT_PRINT_SETTINGS,
   DoctorProfile,
@@ -27,9 +28,15 @@ import {
   ProcedureType,
 } from '../types';
 
-export function useScheduleData(selectedDate: string, enabled: boolean) {
+export function useScheduleData(
+  selectedDate: string,
+  consultationDate: string,
+  enabled: boolean
+) {
   const [cases, setCases] = useState<CaseItem[]>([]);
   const [casesLoading, setCasesLoading] = useState(true);
+  const [consultations, setConsultations] = useState<ConsultationItem[]>([]);
+  const [consultationsLoading, setConsultationsLoading] = useState(true);
   const [doctors, setDoctors] = useState<DoctorProfile[]>([]);
   const [procedureTypes, setProcedureTypes] = useState<ProcedureType[]>([]);
   const [procedures, setProcedures] = useState<ProcedureItem[]>([]);
@@ -46,6 +53,8 @@ export function useScheduleData(selectedDate: string, enabled: boolean) {
     if (!enabled) {
       setCases([]);
       setCasesLoading(false);
+      setConsultations([]);
+      setConsultationsLoading(false);
       return;
     }
 
@@ -56,6 +65,11 @@ export function useScheduleData(selectedDate: string, enabled: boolean) {
           s.cases
             .filter((c) => c.date === selectedDate)
             .sort((a, b) => a.orderIndex - b.orderIndex)
+        );
+        setConsultations(
+          (s.consultations || [])
+            .filter((c) => c.date === consultationDate)
+            .sort((a, b) => (a.time || '').localeCompare(b.time || ''))
         );
         setDoctors(
           [...s.doctors].sort((a, b) =>
@@ -76,6 +90,7 @@ export function useScheduleData(selectedDate: string, enabled: boolean) {
         setNotificationRuns({ ...s.notificationRuns });
         setNotificationLogs([...s.notificationLogs]);
         setCasesLoading(false);
+        setConsultationsLoading(false);
       };
       sync();
       return subscribeDemoState(sync);
@@ -105,7 +120,36 @@ export function useScheduleData(selectedDate: string, enabled: boolean) {
     );
 
     return () => unsub();
-  }, [selectedDate, enabled]);
+  }, [selectedDate, consultationDate, enabled]);
+
+  useEffect(() => {
+    if (!enabled || isDemoPreviewMode) return;
+
+    setConsultationsLoading(true);
+    const q = query(
+      collection(db, 'consultations'),
+      where('date', '==', consultationDate),
+      orderBy('time', 'asc')
+    );
+
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const list: ConsultationItem[] = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<ConsultationItem, 'id'>),
+        }));
+        setConsultations(list);
+        setConsultationsLoading(false);
+      },
+      (err) => {
+        console.error('Eroare la încărcarea consultațiilor:', err);
+        setConsultationsLoading(false);
+      }
+    );
+
+    return () => unsub();
+  }, [consultationDate, enabled]);
 
   useEffect(() => {
     if (!enabled || isDemoPreviewMode) return;
@@ -205,6 +249,8 @@ export function useScheduleData(selectedDate: string, enabled: boolean) {
   return {
     cases,
     casesLoading,
+    consultations,
+    consultationsLoading,
     doctors,
     procedureTypes,
     procedures,

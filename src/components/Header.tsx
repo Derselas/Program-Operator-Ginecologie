@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   BookOpen,
+  CalendarCheck2,
   CalendarDays,
   HeartPulse,
   LogOut,
@@ -11,7 +12,12 @@ import { AuthorizedUser } from '../types';
 import { isEmulatorMode } from '../firebase';
 import { isDemoPreviewMode } from '../demoStore';
 
-export type ActiveTab = 'schedule' | 'doctors' | 'catalog' | 'settings';
+export type ActiveTab =
+  | 'schedule'
+  | 'consultations'
+  | 'doctors'
+  | 'catalog'
+  | 'settings';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -36,7 +42,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div>
             <h1 className="brand-title">Program operator – Obstetrică și Ginecologie</h1>
             <div className="brand-subtitle">
-              <span>Bloc Operator</span>
+              <span>Bloc Operator & Consultații</span>
               {isDemoPreviewMode ? (
                 <span className="badge badge-warning">Preview Demo (Date fictive)</span>
               ) : isEmulatorMode ? (
@@ -54,7 +60,16 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => onSelectTab('schedule')}
           >
             <CalendarDays size={16} />
-            Program zilnic
+            Caiet operații
+          </button>
+          <button
+            type="button"
+            id="nav-consultations"
+            className={`nav-tab ${activeTab === 'consultations' ? 'active' : ''}`}
+            onClick={() => onSelectTab('consultations')}
+          >
+            <CalendarCheck2 size={16} />
+            Caiet consultații
           </button>
           <button
             type="button"
