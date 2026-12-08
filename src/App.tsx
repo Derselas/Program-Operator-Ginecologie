@@ -47,7 +47,7 @@ export function App() {
     logout,
   } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('schedule');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('consultations');
   const [selectedDate, setSelectedDate] = useState<string>(getTodayBucharest());
   const [consultationDate, setConsultationDate] = useState<string>(
     getTodayBucharest()

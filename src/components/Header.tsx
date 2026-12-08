@@ -57,21 +57,21 @@ export const Header: React.FC<HeaderProps> = ({
         <nav className="nav-tabs" aria-label="Navigare principală">
           <button
             type="button"
-            id="nav-schedule"
-            className={`nav-tab ${activeTab === 'schedule' ? 'active' : ''}`}
-            onClick={() => onSelectTab('schedule')}
-          >
-            <CalendarDays size={16} />
-            Caiet operații
-          </button>
-          <button
-            type="button"
             id="nav-consultations"
             className={`nav-tab ${activeTab === 'consultations' ? 'active' : ''}`}
             onClick={() => onSelectTab('consultations')}
           >
             <CalendarCheck2 size={16} />
             Caiet consultații
+          </button>
+          <button
+            type="button"
+            id="nav-schedule"
+            className={`nav-tab ${activeTab === 'schedule' ? 'active' : ''}`}
+            onClick={() => onSelectTab('schedule')}
+          >
+            <CalendarDays size={16} />
+            Caiet operații
           </button>
           <button
             type="button"
